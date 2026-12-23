@@ -1,6 +1,8 @@
 package com.korenskoy.yandexmusic.presentation.main.components
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,8 +57,8 @@ import coil3.request.crossfade
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiKnob
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
+import com.korenskoy.yandexmusic.presentation.hifi.LiquidGlassButton
 import com.korenskoy.yandexmusic.presentation.hifi.PlayPauseGlyph
 import com.korenskoy.yandexmusic.presentation.hifi.TrackTitleLine
 import com.korenskoy.yandexmusic.presentation.hifi.hifiSoftShadow
@@ -267,42 +269,51 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(6.dp))
-            if (onPrevClick != null) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onPrevClick),
-                    contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onPrevClick != null) {
+                    LiquidGlassButton(
+                        onClick = onPrevClick,
+                        size = 40.dp,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            Icons.Rounded.SkipPrevious,
+                            contentDescription = stringResource(if (track.isRadio) R.string.cd_prev_station else R.string.cd_predyduschiy_trek),
+                            tint = palette.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                }
+                LiquidGlassButton(
+                    onClick = onPlayPauseClick,
+                    size = 44.dp,
+                    shape = CircleShape,
+                    active = isPlaying
+                ) {
+                    Crossfade(
+                        targetState = isPlaying,
+                        animationSpec = tween(220),
+                        label = "mini_play_icon"
+                    ) { playing ->
+                        PlayPauseGlyph(isPlaying = playing, size = 20.dp)
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                LiquidGlassButton(
+                    onClick = onNextClick,
+                    size = 40.dp,
+                    shape = CircleShape
                 ) {
                     Icon(
-                        Icons.Rounded.SkipPrevious,
-                        contentDescription = stringResource(if (track.isRadio) R.string.cd_prev_station else R.string.cd_predyduschiy_trek),
+                        Icons.Rounded.SkipNext,
+                        contentDescription = stringResource(if (track.isRadio) R.string.cd_next_station else R.string.cd_sleduyuschiy_trek),
                         tint = palette.textPrimary,
-                        modifier = Modifier.size(25.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-            }
-            HiFiKnob(
-                onClick = onPlayPauseClick,
-                contentDescription = stringResource(R.string.cd_vosproizvedenie_ili_pauza),
-                size = 44.dp
-            ) {
-                PlayPauseGlyph(isPlaying = isPlaying, size = 22.dp)
-            }
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onNextClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.SkipNext,
-                    contentDescription = stringResource(if (track.isRadio) R.string.cd_next_station else R.string.cd_sleduyuschiy_trek),
-                    tint = palette.textPrimary,
-                    modifier = Modifier.size(25.dp)
-                )
             }
         }
     }
