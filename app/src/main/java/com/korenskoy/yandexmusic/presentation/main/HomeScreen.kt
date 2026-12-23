@@ -107,6 +107,7 @@ import com.korenskoy.yandexmusic.presentation.hifi.hifiSoftShadow
 import com.korenskoy.yandexmusic.presentation.hifi.showsExplicit
 import com.korenskoy.yandexmusic.presentation.hifi.toAlbum
 import com.korenskoy.yandexmusic.presentation.hifi.toArtist
+import com.korenskoy.yandexmusic.presentation.main.components.AccentColorMode
 import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneChips
 import com.korenskoy.yandexmusic.utils.CoverSize
 import com.korenskoy.yandexmusic.utils.cover
@@ -145,7 +146,11 @@ fun HomeScreen(
     trackWaveSeed: TrackDetailsDto? = null,
     onTune: () -> Unit = {},
     onBackToMyWave: () -> Unit = {},
-    onResetTuning: (() -> Unit)? = null
+    onResetTuning: (() -> Unit)? = null,
+    backdropBlurPercent: Int = 75,
+    backdropDriftPercent: Int = 65,
+    accentMode: AccentColorMode = AccentColorMode.AUTO,
+    accentColorHex: Long = 0xFF7C4DFFL
 ) {
     val title = trackWaveSeed?.let { stringResource(R.string.wave_by_track_title, it.title.orEmpty()) }
         ?: stringResource(R.string.wave_title)
@@ -162,9 +167,19 @@ fun HomeScreen(
         else -> RingMode.Paused
     }
     val playing = waveTrack != null && isPlaying
-    val auraColor = if (isLiked) HiFi.palette.love else Color(0xFFD94862)
-    val secondaryAura = Color(0xFF3A6EA5)
-    val tertiaryAura = Color(0xFF7B42F6)
+
+    val baseAccent = if (accentMode == AccentColorMode.PRESET) {
+        Color(accentColorHex)
+    } else if (isLiked) {
+        HiFi.palette.love
+    } else {
+        Color(0xFFD94862)
+    }
+    val blurFactor = (backdropBlurPercent.coerceIn(0, 100) / 100f)
+    val driftFactor = (backdropDriftPercent.coerceIn(0, 100) / 100f)
+    val auraColor = baseAccent.copy(alpha = (0.35f + 0.65f * blurFactor).coerceIn(0f, 1f))
+    val secondaryAura = Color(0xFF3A6EA5).copy(alpha = (0.4f + 0.6f * driftFactor).coerceIn(0f, 1f))
+    val tertiaryAura = Color(0xFF7B42F6).copy(alpha = (0.4f + 0.6f * driftFactor).coerceIn(0f, 1f))
 
     val topInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)
@@ -174,7 +189,7 @@ fun HomeScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .animatedTrackAura(auraColor, secondaryAura, tertiaryAura)
+                .animatedTrackAura(auraColor, secondaryAura, tertiaryAura, enabled = backdropBlurPercent > 0 || backdropDriftPercent > 0)
                 .windowInsetsPadding(topInsets)
                 .windowInsetsPadding(bottomInsets)
                 .padding(start = 20.dp, end = 24.dp, top = 12.dp, bottom = contentBottom),
@@ -229,7 +244,7 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .animatedTrackAura(auraColor, secondaryAura, tertiaryAura)
+                .animatedTrackAura(auraColor, secondaryAura, tertiaryAura, enabled = backdropBlurPercent > 0 || backdropDriftPercent > 0)
                 .windowInsetsPadding(topInsets)
                 .windowInsetsPadding(bottomInsets)
                 .verticalScroll(scroll)
@@ -245,15 +260,6 @@ fun HomeScreen(
                 HiFiLinkBadge()
             }
 
-            WaveTuneChips(
-                tuning = tuning,
-                trackWave = trackWaveSeed != null,
-                onTune = onTune,
-                onBackToMyWave = onBackToMyWave,
-                modifier = Modifier.fillMaxWidth(),
-                onReset = onResetTuning
-            )
-
             CenterWaveStage(
                 track = waveTrack,
                 startsWith = shelf.startsWith,
@@ -265,7 +271,17 @@ fun HomeScreen(
                 onPlayPause = onPlayPause,
                 onLike = onLike,
                 onDislike = onDislike,
-                onOpenPlayer = onOpenPlayer
+                onOpenPlayer = onOpenPlayer,
+                topContent = {
+                    WaveTuneChips(
+                        tuning = tuning,
+                        trackWave = trackWaveSeed != null,
+                        onTune = onTune,
+                        onBackToMyWave = onBackToMyWave,
+                        modifier = Modifier.fillMaxWidth(),
+                        onReset = onResetTuning
+                    )
+                }
             )
 
             val quickTracks = remember(shelf.shelf, waveTrack) {
@@ -319,7 +335,8 @@ private fun CenterWaveStage(
     onPlayPause: () -> Unit,
     onLike: () -> Unit,
     onDislike: () -> Unit,
-    onOpenPlayer: (() -> Unit)?
+    onOpenPlayer: (() -> Unit)?,
+    topContent: (@Composable () -> Unit)? = null
 ) {
     val palette = HiFi.palette
     val shape = RoundedCornerShape(28.dp)
@@ -334,6 +351,9 @@ private fun CenterWaveStage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (topContent != null) {
+            topContent()
+        }
         WaveInstrument(
             knobSize = knobSize,
             mode = mode,
