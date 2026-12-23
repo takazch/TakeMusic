@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Yandex Music Lite</string>
+    <string name="app_name">TakeMus</string>
     <string name="account_management_upravlenie_akkauntami">Управление аккаунтами</string>
     <string name="account_management_pereklyuchenie_profiley_i_nastroyki">Переключение профилей и настройки входа</string>
     <string name="cd_zakryt">Закрыть</string>
@@ -20,7 +20,7 @@
     <string name="account_management_vyyti_so_vseh">Выйти со всех</string>
     <string name="account_management_udalit">Удалить</string>
     <string name="startup_account_picker_vyberite_profil">Выберите профиль</string>
-    <string name="startup_account_picker_vhod_v_yandex_music">Вход в Yandex Music Lite</string>
+    <string name="startup_account_picker_vhod_v_yandex_music">Вход в TakeMus</string>
     <string name="startup_account_picker_dostupnye_akkaunty">ДОСТУПНЫЕ АККАУНТЫ</string>
     <string name="startup_account_picker_zapomnit_kak_profil_po">Запомнить как профиль по умолчанию</string>
     <string name="startup_account_picker_novyy">Новый</string>
@@ -39,7 +39,7 @@
     <string name="search_v_trende">В тренде</string>
     <string name="cd_oblozhka">Обложка</string>
     <string name="search_treki_artisty_albomy">Треки, артисты, альбомы</string>
-    <string name="cache_menu_yandex_music_lite">Yandex Music Lite</string>
+    <string name="cache_menu_yandex_music_lite">TakeMus</string>
     <string name="download_progress_modal_zagruzka_kollektsii">Загрузка коллекции</string>
     <string name="download_progress_modal_svernut">Свернуть</string>
     <string name="download_progress_modal_otmenit">Отменить</string>
@@ -59,7 +59,7 @@
     <string name="cd_logotip_radiostantsii">Логотип радиостанции</string>
     <string name="cd_v_izbrannoe">В избранное</string>
     <string name="cd_logotip_prilozheniya">Логотип приложения</string>
-    <string name="splash_yandex_music_lite">YANDEX MUSIC LITE</string>
+    <string name="splash_yandex_music_lite">TAKEMUS</string>
     <string name="splash_lossless_audio">LOSSLESS AUDIO</string>
     <string name="update_dostupno_obnovlenie">Доступно обновление</string>
     <string name="update_chto_novogo_v_etoy">Что нового в этой версии:</string>
@@ -189,7 +189,7 @@
     <string name="crash_log_send">Отправить разработчику</string>
     <string name="crash_log_clear">Очистить</string>
     <string name="crash_log_close">Закрыть</string>
-    <string name="crash_log_subject">Yandex Music Lite %1$s — журнал сбоев</string>
+    <string name="crash_log_subject">TakeMus %1$s — журнал сбоев</string>
     <string name="crash_log_privacy">Отчёт содержит только техническую информацию: версию приложения, модель телефона и место ошибки. Данные входа из него удалены. Отправка — только по вашему выбору.</string>
 
     <!-- Redesign 2.0 (Hi-Fi) -->
@@ -381,11 +381,11 @@
     <string name="update_err_apk_empty">Файл обновления пуст или не сохранился</string>
     <string name="update_err_apk_missing">Файл обновления пуст или не найден</string>
     <string name="update_err_apk_corrupt">Файл повреждён или это не пакет APK</string>
-    <string name="update_err_apk_foreign">Это не обновление Yandex Music Lite</string>
+    <string name="update_err_apk_foreign">Это не обновление TakeMus</string>
     <string name="update_err_apk_older">Скачанная версия не новее установленной</string>
     <string name="update_err_apk_check">Не удалось проверить файл обновления</string>
     <string name="update_share_title">Сохранить или отправить файл обновления</string>
-    <string name="update_err_allow_install">Разрешите установку приложений для Yandex Music Lite в открывшихся настройках</string>
+    <string name="update_err_allow_install">Разрешите установку приложений для TakeMus в открывшихся настройках</string>
     <string name="update_notes_default">Небольшие технические правки</string>
     <string name="update_status_checking">Проверяем обновления…</string>
     <string name="update_status_latest">Установлена последняя версия</string>
@@ -396,7 +396,7 @@
     <string name="update_file_size">Размер файла: ~%1$s МБ</string>
     <string name="update_open_installer">Открыть установщик</string>
     <string name="update_install">Установить</string>
-    <string name="notification_channel_description">Уведомления плеера Yandex Music Lite</string>
+    <string name="notification_channel_description">Уведомления плеера TakeMus</string>
     <string name="account_is_default">По умолчанию</string>
     <string name="account_make_default">Сделать по умолчанию</string>
     <string name="tab_wave">Волна</string>
@@ -431,8 +431,8 @@
     <string name="settings_g_project">Проект</string>
     <string name="settings_logout_note">При выходе данные и кэш этого профиля удаляются с устройства.</string>
     <string name="settings_summary_off">выкл.</string>
-    <string name="settings_summary_playback">%1$s · кроссфейд %2$s · кэш %3$s</string>
-    <string name="settings_summary_interface">Открывать: %1$s · руль %2$s · масштаб %3$s</string>
+    <string name="settings_summary_playback">%1$s · кроссфейд %2$s · кэш %3$s</string>
+    <string name="settings_summary_interface">Открывать: %1$s · руль %2$s · масштаб %3$s</string>
     <string name="settings_summary_wheel_left">левый</string>
     <string name="settings_summary_wheel_right">правый</string>
     <string name="settings_summary_scale_auto">авто</string>
@@ -458,7 +458,7 @@
     <string name="settings_autostart_mode_bg_play_hint">Свёрнуто, продолжит трек или включит «Мою волну»</string>
     <string name="settings_autostart_note">На Android 8+ для запуска после сна добавьте приложение в исключения батареи / белый список автозапуска магнитолы (если система выгрузит процесс во сне, Android не передаст сигнал пробуждения).</string>
     <string name="autostart_channel">Запуск с устройством</string>
-    <string name="autostart_title">Яндекс Музыка Lite</string>
+    <string name="autostart_title">TakeMus</string>
     <string name="autostart_text">Нажмите, чтобы открыть</string>
     <string name="external_control_entry">Фоновое управление</string>
     <string name="notification_bg_ready">Готово к воспроизведению</string>
@@ -528,7 +528,7 @@
     <string name="wave_by_track_started">Волна по треку «%1$s»: этот трек доиграет, дальше — похожие</string>
     <string name="wave_by_track_car">Волна по треку «%1$s»</string>
     <string name="action_undo">Отменить</string>
-    <string name="auth_phone_kicker">YANDEX MUSIC LITE</string>
+    <string name="auth_phone_kicker">TAKEMUS</string>
     <string name="auth_phone_title">Вход с телефона</string>
     <string name="auth_phone_why">На этом устройстве нет компонента Android System WebView, поэтому окно входа Яндекса здесь не открывается. Подтвердите вход на телефоне — это займёт минуту.</string>
     <string name="auth_phone_step1">Откройте на телефоне %1$s</string>
@@ -737,7 +737,7 @@
     <string name="support_usdt_network">Только сеть TRON (TRC20). Перевод в другой сети не дойдёт.</string>
     <string name="support_disclaimer">Неофициальный клиент. Не связан с ООО «Яндекс». Все права на контент и товарные знаки принадлежат правообладателям. Поддержка разработчика носит исключительно добровольный и безвозмездный характер.</string>
     <string name="plus_title">Нужна подписка Яндекс Плюс</string>
-    <string name="plus_why">Yandex Music Lite работает с музыкой по подписке Яндекс Плюс. У аккаунта %1$s подписки сейчас нет — оформите её на сайте Яндекса, и приложение откроется само.</string>
+    <string name="plus_why">TakeMus работает с музыкой по подписке Яндекс Плюс. У аккаунта %1$s подписки сейчас нет — оформите её на сайте Яндекса, и приложение откроется само.</string>
     <string name="plus_buy">Оформить на plus.yandex.ru</string>
     <string name="plus_check">Проверить снова</string>
     <string name="plus_checking">Проверяем…</string>
@@ -759,7 +759,7 @@
     <string name="update_retry">Ещё раз</string>
     <string name="update_save_file">Сохранить файл</string>
     <string name="update_done_channel">Обновления приложения</string>
-    <string name="update_done_title">Yandex Music Lite обновлён до %1$s</string>
+    <string name="update_done_title">TakeMus обновлён до %1$s</string>
     <string name="update_done_text">Нажмите, чтобы открыть</string>
     <string name="journal_wave_offered_heard">Волна: уже звучавшие</string>
     <string name="journal_wave_repeats">Волна: повторы</string>
@@ -873,7 +873,7 @@
     <string name="journal_why_stream_failed">поток оборвался с ошибкой сети</string>
     <string name="settings_ui_scale_implausible">Экран сообщает плотность, по которой он был бы %1$s″ — так не бывает, поэтому масштаб 100%%. Если всё мелко, выберите «Вручную».</string>
     <string name="settings_ui_scale_limited">Не больше, чем нужно, чтобы «В авто», настройки и окна помещались целиком.</string>
-    <string name="settings_storage_path_no_permission">Приложению не разрешён доступ к памяти — разрешите его в настройках Android (Приложения → Yandex Music Lite → Разрешения) и проверьте снова</string>
+    <string name="settings_storage_path_no_permission">Приложению не разрешён доступ к памяти — разрешите его в настройках Android (Приложения → TakeMus → Разрешения) и проверьте снова</string>
     <string name="equalizer_done">Готово</string>
     <string name="equalizer_reset">Сбросить</string>
     <string name="journal_event_unavailable">%1$s — нет в каталоге Яндекс Музыки: %2$s</string>
@@ -914,7 +914,7 @@
     <string name="journal_event_output_changed">Вывод звука: %1$s</string>
     <string name="update_channel">Обновления</string>
     <string name="update_notification_title">Доступна версия %1$s</string>
-    <string name="update_notification_text">Нажмите, чтобы обновить Яндекс Музыку Lite</string>
+    <string name="update_notification_text">Нажмите, чтобы обновить TakeMus</string>
     <string name="journal_event_autostart">Запуск с устройством: %1$s</string>
     <string name="journal_autostart_opened">приложение открыто</string>
     <string name="journal_autostart_shown">приложение уже на экране</string>
@@ -941,7 +941,7 @@
     <string name="settings_wheel_voice">Голос с руля</string>
     <string name="settings_wheel_voice_sub">Назначьте кнопку «Голосовой поиск»</string>
     <string name="settings_wheel_voice_check">Проверить</string>
-    <string name="settings_wheel_voice_how">В программе для кнопок руля, которая умеет открывать приложения или отправлять команды (intent): «Открыть приложение / активити» → Yandex Music Lite → «Голосовой поиск». Штатный ассистент остаётся на своей кнопке.</string>
+    <string name="settings_wheel_voice_how">В программе для кнопок руля, которая умеет открывать приложения или отправлять команды (intent): «Открыть приложение / активити» → TakeMus → «Голосовой поиск». Штатный ассистент остаётся на своей кнопке.</string>
     <string name="settings_wheel_advanced">Для опытных</string>
     <string name="settings_wheel_advanced_sub">Tasker, MacroDroid, Key Mapper, ADB</string>
     <string name="settings_wheel_advanced_how">Действие «Отправить интент», тип Activity:</string>
@@ -973,7 +973,7 @@
     <string name="cd_shuffle">Перемешать</string>
     <string name="tamper_badge">НЕОФИЦИАЛЬНАЯ ПЕРЕСБОРКА</string>
     <string name="tamper_title">Обнаружена перепакованная копия</string>
-    <string name="tamper_body">Это приложение было изменено или пересобрано третьими лицами. Оригинальный Yandex Music Lite от автора всегда бесплатен и публикуется только на официальном GitHub.</string>
+    <string name="tamper_body">Это приложение было изменено или пересобрано третьими лицами. Оригинальный TakeMus от автора всегда бесплатен и публикуется только на официальном GitHub.</string>
     <string name="tamper_cta">Открыть официальный GitHub</string>
     <string name="tamper_qr_hint">Наведите камеру телефона, чтобы открыть оригинал</string>
     <string name="tamper_no_browser">Не удалось открыть браузер — отсканируйте QR или скопируйте ссылку</string>
