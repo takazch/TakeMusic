@@ -37,9 +37,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Заметный переливающийся liquid-aura фон: 3 дрейфующих пятна + медленный поворот градиента.
- */
 @Composable
 fun Modifier.animatedTrackAura(
     accentColor: Color,
@@ -90,8 +87,8 @@ fun Modifier.animatedTrackAura(
         .background(baseBg)
         .drawBehind {
             if (!enabled) return@drawBehind
-            val w = size.width
-            val h = size.height
+            val w = this.size.width
+            val h = this.size.height
             val maxDim = maxOf(w, h)
 
             val c1 = Offset(
@@ -142,9 +139,6 @@ fun Modifier.animatedTrackAura(
         }
 }
 
-/**
- * Прозрачная liquid-glass кнопка с пружинным нажатием, бегущим бликом и анимацией активного состояния.
- */
 @Composable
 fun LiquidGlassButton(
     onClick: () -> Unit,
@@ -198,7 +192,8 @@ fun LiquidGlassButton(
         label = "lg_border_alpha"
     )
 
-    val sizeMod = if (size != null) Modifier.size(size) else Modifier
+    val buttonSize = size
+    val sizeMod = if (buttonSize != null) Modifier.size(buttonSize) else Modifier
 
     Box(
         modifier = modifier
@@ -217,8 +212,8 @@ fun LiquidGlassButton(
                 )
             )
             .drawBehind {
-                val w = size.width
-                val h = size.height
+                val drawWidth = this.size.width
+                val drawHeight = this.size.height
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
@@ -226,8 +221,8 @@ fun LiquidGlassButton(
                             Color.White.copy(alpha = if (active || pressed) 0.26f else 0.14f),
                             Color.Transparent
                         ),
-                        start = Offset(w * (shineShift - 0.35f), 0f),
-                        end = Offset(w * (shineShift + 0.35f), h)
+                        start = Offset(drawWidth * (shineShift - 0.35f), 0f),
+                        end = Offset(drawWidth * (shineShift + 0.35f), drawHeight)
                     )
                 )
             }
