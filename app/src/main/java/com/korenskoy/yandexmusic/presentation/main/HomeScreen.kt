@@ -737,4 +737,3 @@ private fun SkeletonBlock(modifier: Modifier, radius: Dp, phase: State<Float>?, 
         }
     )
 }
-
