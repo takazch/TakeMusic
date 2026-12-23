@@ -1,4 +1,4 @@
-# 🎵 Yandex Music Lite
+# 🎵 Yandex Music 
 
 <div align="center">
 
