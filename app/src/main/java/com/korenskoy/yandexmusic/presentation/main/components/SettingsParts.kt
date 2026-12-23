@@ -171,8 +171,6 @@ internal fun SettingsRow(
         }
         if (value != null) {
             Spacer(Modifier.width(8.dp))
-            // Never wider than this: a long name beside it keeps its words whole («Журнал воспроизведения»),
-            // a short value leaves the name all the room it needs
             Text(
                 value, color = palette.textTertiary, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2, textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(max = 150.dp)
@@ -282,7 +280,106 @@ internal fun CrossfadeRow(seconds: Int, onChange: (Int) -> Unit) {
     }
 }
 
-/** For a device that plays FLAC in silence: the app cannot hear that by itself, so the user chooses. */
+private val AccentPresets = listOf(
+    0xFF7C4DFFL to "Фиолет",
+    0xFF2979FFL to "Неон",
+    0xFF00BFA5L to "Бирюза",
+    0xFFFF5252L to "Коралл",
+    0xFFFFAB40L to "Янтарь",
+    0xFFE040FBL to "Маджента"
+)
+
+@Composable
+internal fun BackdropBlurRow(percent: Int, onChange: (Int) -> Unit) {
+    val palette = HiFi.palette
+    var value by remember(percent) { mutableFloatStateOf(percent.coerceIn(0, 100).toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconPlaque(Icons.Rounded.Fullscreen, size = 32.dp)
+            Spacer(Modifier.width(12.dp))
+            Text("Сила блюра", color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text("${value.roundToInt()}%", color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        HiFiSlider(
+            value = value,
+            onValueChange = { value = it },
+            onValueChangeFinished = { onChange(value.roundToInt()) },
+            valueRange = 0f..100f,
+            steps = 19
+        )
+    }
+}
+
+@Composable
+internal fun BackdropDriftRow(percent: Int, onChange: (Int) -> Unit) {
+    val palette = HiFi.palette
+    var value by remember(percent) { mutableFloatStateOf(percent.coerceIn(0, 100).toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconPlaque(Icons.Rounded.SwapHoriz, size = 32.dp)
+            Spacer(Modifier.width(12.dp))
+            Text("Дрейф фона", color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text("${value.roundToInt()}%", color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        HiFiSlider(
+            value = value,
+            onValueChange = { value = it },
+            onValueChangeFinished = { onChange(value.roundToInt()) },
+            valueRange = 0f..100f,
+            steps = 19
+        )
+    }
+}
+
+@Composable
+internal fun AccentColorRow(
+    mode: AccentColorMode,
+    selectedHex: Long,
+    onModeChange: (AccentColorMode) -> Unit,
+    onColorChange: (Long) -> Unit
+) {
+    val palette = HiFi.palette
+    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+        Text("Акцентный цвет", color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(10.dp))
+        HiFiSegmented(
+            options = listOf("По обложке", "Свой"),
+            selectedIndex = if (mode == AccentColorMode.AUTO) 0 else 1,
+            onSelect = { onModeChange(if (it == 0) AccentColorMode.AUTO else AccentColorMode.PRESET) },
+            fontSize = 13.sp
+        )
+        if (mode == AccentColorMode.PRESET) {
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AccentPresets.forEach { (hex, label) ->
+                    val active = selectedHex == hex
+                    val color = Color(hex)
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(
+                                width = if (active) 3.dp else 1.dp,
+                                color = if (active) palette.textPrimary else palette.glassBorder,
+                                shape = CircleShape
+                            )
+                            .clickable(role = Role.RadioButton) { onColorChange(hex) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (active) {
+                            Icon(Icons.Rounded.Check, contentDescription = label, tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun SoundQualityRow(compatible: Boolean, onChange: (Boolean) -> Unit) {
     val palette = HiFi.palette
@@ -317,7 +414,6 @@ internal fun SegmentedRow(icon: ImageVector, title: String, control: @Composable
     }
 }
 
-/** Where the road reserve lives: the phone's memory or, encrypted, the downloads' card or flash drive. */
 @Composable
 internal fun ReservePlaceRow(onDrive: Boolean, driveIsUsb: Boolean, driveThere: Boolean, onChange: (Boolean) -> Unit) {
     val palette = HiFi.palette
@@ -341,7 +437,6 @@ internal fun ReservePlaceRow(onDrive: Boolean, driveIsUsb: Boolean, driveThere: 
     }
 }
 
-/** The road reserve: its size, what that means in tracks and hours, how full it is. */
 @Composable
 internal fun RoadReserveRows(
     sizeMb: Int,
@@ -445,7 +540,6 @@ internal fun RoadReserveRows(
     )
 }
 
-/** UI scale for screens whose reported density is wrong (dense car head units); applied in MainActivity. */
 @Composable
 internal fun UiScaleRow(auto: Boolean, onAutoChange: (Boolean) -> Unit, manualScale: Float, onManualChange: (Float) -> Unit) {
     val palette = HiFi.palette
@@ -458,7 +552,6 @@ internal fun UiScaleRow(auto: Boolean, onAutoChange: (Boolean) -> Unit, manualSc
         DisplayScale.analyze(resources.displayMetrics, screenW, screenH, window.width, window.height)
     }
     val ceiling = DisplayScale.manualCeiling(info.windowWidthPx, info.windowHeightPx, info.reportedDpi)
-    // Kept above the header so the top-right percentage tracks live slider drags.
     var value by remember(manualScale, ceiling) { mutableFloatStateOf(manualScale.coerceAtMost(ceiling)) }
     val windowMode = if (info.isSubWindow) {
         stringResource(R.string.settings_ui_scale_mode_window, info.windowWidthPx, info.windowHeightPx)
@@ -488,14 +581,12 @@ internal fun UiScaleRow(auto: Boolean, onAutoChange: (Boolean) -> Unit, manualSc
                 fontSize = 13.sp,
                 lineHeight = 18.sp
             )
-            // Why not what the screen says: a density that cannot be true, or a limit so that everything fits
             when (info.reason) {
                 AutoScaleReason.IMPLAUSIBLE -> stringResource(R.string.settings_ui_scale_implausible, String.format(java.util.Locale.US, "%.1f", info.impliedDiagonalIn))
                 AutoScaleReason.LIMITED -> stringResource(R.string.settings_ui_scale_limited)
                 else -> null
             }?.let { Text(it, color = palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp)) }
         } else {
-            // No further than this screen holds every page (a short side of 290 dp at the least)
             Text(
                 stringResource(R.string.settings_ui_scale_manual_value, (value * 100).roundToInt(), (info.reportedDpi * value).roundToInt(), windowMode),
                 color = palette.textTertiary,
@@ -512,13 +603,11 @@ internal fun UiScaleRow(auto: Boolean, onAutoChange: (Boolean) -> Unit, manualSc
                 )
             }
         }
-        // The car screen fits itself to the screen whatever the scale: said here, where the scale is looked for
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.settings_ui_scale_car_note), color = palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
-/** Musical preferences: favorite genres and artists synced with the account to tune My Wave (#14). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.TastesPage(
