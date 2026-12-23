@@ -5,8 +5,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +68,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -158,7 +162,9 @@ fun HomeScreen(
         else -> RingMode.Paused
     }
     val playing = waveTrack != null && isPlaying
-    val auraColor = if (isLiked) HiFi.palette.love else HiFi.palette.textPrimary
+    val auraColor = if (isLiked) HiFi.palette.love else Color(0xFFD94862)
+    val secondaryAura = Color(0xFF3A6EA5)
+    val tertiaryAura = Color(0xFF7B42F6)
 
     val topInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)
@@ -168,7 +174,7 @@ fun HomeScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .animatedTrackAura(accentColor = auraColor)
+                .animatedTrackAura(auraColor, secondaryAura, tertiaryAura)
                 .windowInsetsPadding(topInsets)
                 .windowInsetsPadding(bottomInsets)
                 .padding(start = 20.dp, end = 24.dp, top = 12.dp, bottom = contentBottom),
@@ -223,7 +229,7 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .animatedTrackAura(accentColor = auraColor)
+                .animatedTrackAura(auraColor, secondaryAura, tertiaryAura)
                 .windowInsetsPadding(topInsets)
                 .windowInsetsPadding(bottomInsets)
                 .verticalScroll(scroll)
@@ -252,7 +258,7 @@ fun HomeScreen(
                 track = waveTrack,
                 startsWith = shelf.startsWith,
                 isLiked = isLiked,
-                knobSize = preferredKnob.coerceIn(96.dp, 132.dp),
+                knobSize = preferredKnob.coerceIn(100.dp, 136.dp),
                 mode = mode,
                 isPlaying = playing,
                 progressFraction = progressFraction,
@@ -321,8 +327,8 @@ private fun CenterWaveStage(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.pillFill.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = if (palette.isDark) 0.16f else 0.45f), shape)
+            .background(Color.White.copy(alpha = if (palette.isDark) 0.05f else 0.22f))
+            .border(1.dp, Color.White.copy(alpha = if (palette.isDark) 0.18f else 0.5f), shape)
             .clickable(enabled = onOpenPlayer != null) { onOpenPlayer?.invoke() }
             .padding(vertical = 22.dp, horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -350,8 +356,8 @@ private fun WaveSettingsFooterRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.pillFill.copy(alpha = 0.62f))
-            .border(1.dp, Color.White.copy(alpha = if (palette.isDark) 0.18f else 0.5f), shape)
+            .background(Color.White.copy(alpha = if (palette.isDark) 0.07f else 0.28f))
+            .border(1.dp, Color.White.copy(alpha = if (palette.isDark) 0.20f else 0.55f), shape)
             .clickable(onClick = onTune)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -396,7 +402,7 @@ private fun QuickTrackCard(
         modifier = Modifier
             .width(184.dp)
             .clip(shape)
-            .background(palette.pillFill.copy(alpha = 0.65f))
+            .background(Color.White.copy(alpha = if (palette.isDark) 0.07f else 0.28f))
             .border(1.dp, palette.glassBorder, shape)
             .hifiPress(onClick)
             .padding(8.dp),
@@ -449,6 +455,11 @@ private fun waveKnobSize(preferred: Dp, maxRing: Dp): Dp {
 @Composable
 private fun WaveInstrument(knobSize: Dp, mode: RingMode, isPlaying: Boolean, progress: () -> Float, onPlayPause: () -> Unit) {
     val ringSize = knobSize * 1.72f
+    val iconScale by animateFloatAsState(
+        targetValue = if (isPlaying) 1.08f else 0.94f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 480f),
+        label = "wave_icon_scale"
+    )
     Box(Modifier.size(ringSize), contentAlignment = Alignment.Center) {
         SpectrumRing(
             mode = mode,
@@ -464,12 +475,17 @@ private fun WaveInstrument(knobSize: Dp, mode: RingMode, isPlaying: Boolean, pro
             shape = CircleShape,
             active = isPlaying
         ) {
-            Crossfade(targetState = isPlaying, animationSpec = tween(220), label = "wave_play_icon") { playing ->
+            Crossfade(targetState = isPlaying, animationSpec = tween(260), label = "wave_play_icon") { playing ->
                 Icon(
                     imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(if (playing) R.string.wave_pause else R.string.wave_play),
-                    tint = Color.White,
-                    modifier = Modifier.size(knobSize * 0.42f)
+                    tint = Color.White.copy(alpha = 0.95f),
+                    modifier = Modifier
+                        .size(knobSize * 0.42f)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
                 )
             }
         }
