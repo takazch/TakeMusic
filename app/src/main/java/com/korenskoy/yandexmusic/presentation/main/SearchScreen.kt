@@ -1,40 +1,11 @@
 package com.korenskoy.yandexmusic.presentation.main
 
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.material.icons.rounded.Mic
-import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
-import androidx.compose.foundation.layout.navigationBars
-import kotlin.math.roundToInt
-import com.korenskoy.yandexmusic.presentation.hifi.rememberHeaderCollapse
-import com.korenskoy.yandexmusic.presentation.hifi.hifiSoftShadow
-import com.korenskoy.yandexmusic.presentation.hifi.hifiMachined
-import com.korenskoy.yandexmusic.presentation.hifi.fadeUnderHeader
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiCollapsingTitle
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.animation.core.animateFloatAsState
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiSkeletonRows
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -43,15 +14,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -59,27 +41,35 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.korenskoy.yandexmusic.R
@@ -87,23 +77,25 @@ import com.korenskoy.yandexmusic.data.dto.AlbumDto
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.repository.SearchRepository
-import com.korenskoy.yandexmusic.presentation.catalog.Cover
 import com.korenskoy.yandexmusic.presentation.hifi.GlassCircleButton
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
+import com.korenskoy.yandexmusic.presentation.hifi.HiFiCollapsingTitle
+import com.korenskoy.yandexmusic.presentation.hifi.HiFiErrorState
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiLargeTitle
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
+import com.korenskoy.yandexmusic.presentation.hifi.HiFiSkeletonRows
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiTextAction
+import com.korenskoy.yandexmusic.presentation.hifi.fadeUnderHeader
 import com.korenskoy.yandexmusic.presentation.hifi.hifiAnodized
 import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
-import com.korenskoy.yandexmusic.presentation.hifi.hifiRecessed
+import com.korenskoy.yandexmusic.presentation.hifi.hifiMachined
+import com.korenskoy.yandexmusic.presentation.hifi.hifiSoftShadow
+import com.korenskoy.yandexmusic.presentation.hifi.rememberHeaderCollapse
+import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
+import kotlin.math.roundToInt
 
 internal enum class SearchFilter { ALL, TRACKS, ARTISTS, ALBUMS }
 
-/**
- * Search: the field is a well cut into the page with the history button in its edge (recent queries pop
- * out of it on demand). The header stays in place, the title gives way to the field when the page
- * scrolls or the field is in use, and the list dissolves under it. Results get their filters in the header.
- */
 @Composable
 fun SearchScreen(
     query: String,
@@ -128,7 +120,6 @@ fun SearchScreen(
     onRemoveFromHistory: (String) -> Unit = {},
     onClearHistory: () -> Unit = {},
     onSubmit: () -> Unit = {},
-    /** The microphone in the field; null when the device has no voice input. */
     onVoice: (() -> Unit)? = null,
     initiallyShowHistory: Boolean = false,
     topChart: List<TrackDetailsDto> = emptyList(),
@@ -155,7 +146,6 @@ fun SearchScreen(
     val historyOpen = historyPanel.targetState
     BackHandler(enabled = historyOpen) { historyPanel.targetState = false }
     BackHandler(enabled = onBack != null && !historyOpen) { onBack?.invoke() }
-    // The panel never outlives the history it shows
     LaunchedEffect(history.isEmpty(), query.isNotEmpty()) {
         if (history.isEmpty() || query.isNotEmpty()) historyPanel.targetState = false
     }
@@ -177,7 +167,6 @@ fun SearchScreen(
     val fieldTopRest = if (isLandscape || !showTitle) SearchHeaderTop else SearchHeaderTop + TitleHeight + TitleToField
     val suggestSpace = if (shownSuggestions.isEmpty()) 0.dp else SuggestGap + SuggestHeight
     val filterSpace = if (filters.isEmpty()) 0.dp else FieldToFilters + FilterHeight
-    // Where the list starts to show: under the field and, with results, under the filters
     val fadeStartPx = {
         with(density) {
             (statusBar + fieldTopRest + SearchFieldHeight + suggestSpace + filterSpace + FadeGap).toPx() - collapse() * CollapseShift.toPx()
@@ -205,7 +194,7 @@ fun SearchScreen(
                     onLoadMoreTrends = onLoadMoreTrends
                 )
                 isSearching -> HiFiSkeletonRows(Modifier.padding(top = listTop), count = 6)
-                searchError -> com.korenskoy.yandexmusic.presentation.hifi.HiFiErrorState(
+                searchError -> HiFiErrorState(
                     onRetry = onRetry,
                     message = stringResource(R.string.catalog_load_failed),
                     modifier = Modifier.padding(top = listTop)
@@ -306,6 +295,7 @@ fun SearchScreen(
                         modifier = Modifier
                             .height(SuggestHeight)
                             .hifiGlass(CircleShape, fill = palette.pillFill, border = palette.glassBorder)
+                            .border(1.dp, palette.glassBorder, CircleShape)
                             .clickable(role = Role.Button) {
                                 onSuggestionClick(item)
                                 focusManager.clearFocus()
@@ -336,7 +326,6 @@ fun SearchScreen(
             )
         }
 
-        // Recent queries: a glass panel that grows out of the history button over a dimmed page
         AnimatedVisibility(
             visibleState = historyPanel,
             enter = HiFiMotion.scrimEnter(),
@@ -382,7 +371,6 @@ private val SearchHeaderTop = 14.dp
 private val TitleHeight = 36.dp
 private val TitleToField = 16.dp
 private val SearchFieldHeight = 54.dp
-/** How far the field rises when the title gives way. */
 private val CollapseShift = TitleHeight + TitleToField
 private val SuggestGap = 8.dp
 private val SuggestHeight = 34.dp
@@ -390,7 +378,6 @@ private val FieldToFilters = 10.dp
 private val FilterHeight = 36.dp
 private val FadeGap = 2.dp
 private val FadeLength = 26.dp
-/** Results have small headers of their own: they start a little higher than the discover list. */
 private val ResultsLift = 14.dp
 
 @Composable
@@ -408,15 +395,17 @@ internal fun SearchField(
 ) {
     val palette = HiFi.palette
     val lit by animateFloatAsState(if (focused) 1f else 0f, HiFiMotion.standard(), label = "field_rim")
+    val fieldShape = RoundedCornerShape(27.dp)
     Row(
         modifier = modifier
             .height(SearchFieldHeight)
             .hifiSoftShadow(
-                RoundedCornerShape(27.dp),
+                fieldShape,
                 26.dp,
                 color = if (palette.isDark) Color.Black.copy(alpha = 0.42f) else Color(0xFF11141C).copy(alpha = 0.14f)
             )
             .hifiMachined(27.dp, lit = { lit })
+            .border(1.dp, palette.glassBorder, fieldShape)
             .padding(start = 16.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -442,7 +431,6 @@ internal fun SearchField(
                 Icon(Icons.Rounded.Close, contentDescription = null, tint = palette.textPrimary.copy(alpha = 0.72f), modifier = Modifier.size(18.dp))
             }
         } else {
-            // An empty field offers the voice and the recent queries
             if (onVoice != null) {
                 FieldIconButton(onClick = onVoice, description = stringResource(R.string.voice_search)) {
                     Icon(Icons.Rounded.Mic, contentDescription = null, tint = palette.textPrimary.copy(alpha = 0.86f), modifier = Modifier.size(21.dp))
@@ -470,10 +458,6 @@ private fun FieldIconButton(onClick: () -> Unit, description: String, selected: 
     ) { content() }
 }
 
-/**
- * Cover cards cast shadows, so their layers sit above the page on the Z axis and would show through an
- * overlay drawn at Z = 0. The overlay is lifted above them with an elevation that casts no shadow.
- */
 internal fun Modifier.liftAboveCards(): Modifier = this.graphicsLayer {
     shadowElevation = 48.dp.toPx()
     ambientShadowColor = Color.Transparent
