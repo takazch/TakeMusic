@@ -1,6 +1,7 @@
 package com.korenskoy.yandexmusic.presentation.main
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,7 +49,8 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HeartBroken
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -82,19 +85,19 @@ import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.domain.model.WaveTuning
 import com.korenskoy.yandexmusic.presentation.hifi.GlassCircleButton
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiKnob
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiLargeTitle
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiLinkBadge
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSectionHeader
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiTextAction
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiType
+import com.korenskoy.yandexmusic.presentation.hifi.LiquidGlassButton
 import com.korenskoy.yandexmusic.presentation.hifi.LocalHiFiLite
-import com.korenskoy.yandexmusic.presentation.hifi.PlayPauseGlyph
 import com.korenskoy.yandexmusic.presentation.hifi.RingMode
 import com.korenskoy.yandexmusic.presentation.hifi.SpectrumRing
 import com.korenskoy.yandexmusic.presentation.hifi.TrackHeadline
 import com.korenskoy.yandexmusic.presentation.hifi.TrackTitleLine
+import com.korenskoy.yandexmusic.presentation.hifi.animatedTrackAura
 import com.korenskoy.yandexmusic.presentation.hifi.hifiPress
 import com.korenskoy.yandexmusic.presentation.hifi.hifiSoftShadow
 import com.korenskoy.yandexmusic.presentation.hifi.showsExplicit
@@ -155,6 +158,7 @@ fun HomeScreen(
         else -> RingMode.Paused
     }
     val playing = waveTrack != null && isPlaying
+    val auraColor = if (isLiked) HiFi.palette.love else HiFi.palette.textPrimary
 
     val topInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)
@@ -164,6 +168,7 @@ fun HomeScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .animatedTrackAura(accentColor = auraColor)
                 .windowInsetsPadding(topInsets)
                 .windowInsetsPadding(bottomInsets)
                 .padding(start = 20.dp, end = 24.dp, top = 12.dp, bottom = contentBottom),
@@ -218,18 +223,21 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .animatedTrackAura(accentColor = auraColor)
                 .windowInsetsPadding(topInsets)
                 .windowInsetsPadding(bottomInsets)
                 .verticalScroll(scroll)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .padding(bottom = contentBottom),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TopSearchAndTuneBar(
-                title = title,
-                onTune = onTune,
-                onOpenPlayer = onOpenPlayer
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HiFiLargeTitle(title = title, modifier = Modifier.weight(1f))
+                HiFiLinkBadge()
+            }
 
             WaveTuneChips(
                 tuning = tuning,
@@ -240,11 +248,11 @@ fun HomeScreen(
                 onReset = onResetTuning
             )
 
-            NowPlayingWaveCard(
+            CenterWaveStage(
                 track = waveTrack,
                 startsWith = shelf.startsWith,
                 isLiked = isLiked,
-                knobSize = preferredKnob.coerceIn(72.dp, 112.dp),
+                knobSize = preferredKnob.coerceIn(96.dp, 132.dp),
                 mode = mode,
                 isPlaying = playing,
                 progressFraction = progressFraction,
@@ -288,67 +296,13 @@ fun HomeScreen(
                 cardSize = portraitShelfCard(windowSize.widthDp.dp)
             )
 
-            ForYouRow(
-                onWaveClick = onPlayPause,
-                onPlayerClick = onOpenPlayer
-            )
+            WaveSettingsFooterRow(onTune = onTune, onReset = onResetTuning)
         }
     }
 }
 
 @Composable
-private fun TopSearchAndTuneBar(
-    title: String,
-    onTune: () -> Unit,
-    onOpenPlayer: (() -> Unit)?
-) {
-    val palette = HiFi.palette
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(48.dp)
-                .clip(shape)
-                .background(palette.pillFill)
-                .border(1.dp, palette.glassBorder, shape)
-                .clickable(enabled = onOpenPlayer != null) { onOpenPlayer?.invoke() }
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(20.dp))
-            Text(
-                text = title,
-                color = palette.textPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            HiFiLinkBadge()
-        }
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(shape)
-                .background(palette.pillFill)
-                .border(1.dp, palette.glassBorder, shape)
-                .clickable(onClick = onTune),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.wave_title), tint = palette.textPrimary)
-        }
-    }
-}
-
-@Composable
-private fun NowPlayingWaveCard(
+private fun CenterWaveStage(
     track: TrackDetailsDto?,
     startsWith: TrackDetailsDto?,
     isLiked: Boolean,
@@ -362,42 +316,69 @@ private fun NowPlayingWaveCard(
     onOpenPlayer: (() -> Unit)?
 ) {
     val palette = HiFi.palette
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(28.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.pillFill)
-            .border(1.dp, palette.glassBorder, shape)
+            .background(palette.pillFill.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = if (palette.isDark) 0.16f else 0.45f), shape)
             .clickable(enabled = onOpenPlayer != null) { onOpenPlayer?.invoke() }
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(vertical = 22.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        WaveInstrument(
+            knobSize = knobSize,
+            mode = mode,
+            isPlaying = isPlaying,
+            progress = progressFraction,
+            onPlayPause = onPlayPause
+        )
+        WaveTrackInfo(track, startsWith, isLiked, onLike, onDislike)
+    }
+}
+
+@Composable
+private fun WaveSettingsFooterRow(
+    onTune: () -> Unit,
+    onReset: (() -> Unit)?
+) {
+    val palette = HiFi.palette
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.pillFill.copy(alpha = 0.62f))
+            .border(1.dp, Color.White.copy(alpha = if (palette.isDark) 0.18f else 0.5f), shape)
+            .clickable(onClick = onTune)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(Icons.Rounded.Tune, contentDescription = null, tint = palette.textPrimary)
+        Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.wave_title),
                 color = palette.textPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
             )
-            if (onOpenPlayer != null) {
-                HiFiTextAction(text = stringResource(R.string.wave_player), onClick = onOpenPlayer)
-            }
+            Text(
+                text = stringResource(R.string.wave_player),
+                color = palette.textSecondary,
+                fontSize = 12.sp
+            )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            WaveInstrument(knobSize, mode, isPlaying, progressFraction, onPlayPause)
-            Column(Modifier.weight(1f)) {
-                WaveTrackInfo(track, startsWith, isLiked, onLike, onDislike)
-            }
+        if (onReset != null) {
+            HiFiTextAction(text = stringResource(R.string.wave_play), onClick = onReset)
         }
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palette.textSecondary
+        )
     }
 }
 
@@ -415,7 +396,7 @@ private fun QuickTrackCard(
         modifier = Modifier
             .width(184.dp)
             .clip(shape)
-            .background(palette.pillFill)
+            .background(palette.pillFill.copy(alpha = 0.65f))
             .border(1.dp, palette.glassBorder, shape)
             .hifiPress(onClick)
             .padding(8.dp),
@@ -454,69 +435,6 @@ private fun QuickTrackCard(
     }
 }
 
-@Composable
-private fun ForYouRow(
-    onWaveClick: () -> Unit,
-    onPlayerClick: (() -> Unit)?
-) {
-    val palette = HiFi.palette
-    val shape = RoundedCornerShape(18.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.wave_title),
-            color = palette.textPrimary,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .clip(shape)
-                    .background(palette.pillFill)
-                    .border(1.dp, palette.glassBorder, shape)
-                    .clickable(onClick = onWaveClick)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(
-                    text = stringResource(R.string.wave_play),
-                    color = palette.textPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .clip(shape)
-                    .background(palette.pillFill)
-                    .border(1.dp, palette.glassBorder, shape)
-                    .clickable(enabled = onPlayerClick != null) { onPlayerClick?.invoke() }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(
-                    text = stringResource(R.string.wave_player),
-                    color = palette.textPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
 private val WaveMinKnob = 84.dp
 private val WaveMinCompactKnob = 48.dp
 
@@ -540,12 +458,20 @@ private fun WaveInstrument(knobSize: Dp, mode: RingMode, isPlaying: Boolean, pro
             maxLength = knobSize * 0.24f,
             modifier = Modifier.size(ringSize)
         )
-        HiFiKnob(
+        LiquidGlassButton(
             onClick = onPlayPause,
-            contentDescription = stringResource(if (isPlaying) R.string.wave_pause else R.string.wave_play),
-            size = knobSize
+            size = knobSize,
+            shape = CircleShape,
+            active = isPlaying
         ) {
-            PlayPauseGlyph(isPlaying = isPlaying, size = knobSize * 0.3f)
+            Crossfade(targetState = isPlaying, animationSpec = tween(220), label = "wave_play_icon") { playing ->
+                Icon(
+                    imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(if (playing) R.string.wave_pause else R.string.wave_play),
+                    tint = Color.White,
+                    modifier = Modifier.size(knobSize * 0.42f)
+                )
+            }
         }
     }
 }
@@ -565,7 +491,7 @@ private fun WaveTrackInfo(track: TrackDetailsDto?, startsWith: TrackDetailsDto?,
     ) { (shown, next) ->
         val palette = HiFi.palette
         if (shown == null) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 if (next == null) {
                     Text(stringResource(R.string.wave_loading).uppercase(), style = HiFiType.SectionCaps)
                     return@Column
@@ -579,7 +505,8 @@ private fun WaveTrackInfo(track: TrackDetailsDto?, startsWith: TrackDetailsDto?,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.02).em,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
         } else {
