@@ -7,6 +7,7 @@ import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.LikedArtistsRepository
 import com.korenskoy.yandexmusic.data.repository.SearchRepository
 import com.korenskoy.yandexmusic.data.start.DeviceStartReceiver
+import com.korenskoy.yandexmusic.presentation.main.components.AccentColorMode
 import com.korenskoy.yandexmusic.presentation.main.components.EqualizerActions
 import com.korenskoy.yandexmusic.presentation.main.components.GenreItem
 import com.korenskoy.yandexmusic.presentation.main.components.TastesUiState
@@ -65,10 +66,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * The settings: one [state] for the sheet and one function per change. The account, update and crash
- * lines come from their own view models and are added where the sheet is shown.
- */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
@@ -106,11 +103,22 @@ class SettingsViewModel @Inject constructor(
         val censorRefreshing: Boolean = false
     )
 
-    /** Whether an equalizer is on the device; asked again each time the sound settings open. */
+    private data class VisualFx(
+        val blurPercent: Int = 75,
+        val driftPercent: Int = 65,
+        val accentMode: AccentColorMode = AccentColorMode.AUTO,
+        val accentColorHex: Long = 0xFF7C4DFFL
+    )
+
     private val equalizerFound = MutableStateFlow<SystemEqualizer.Target?>(null)
     private val censorRefreshing = MutableStateFlow(false)
     private val tastesState = MutableStateFlow(TastesUiState())
+    private val backdropBlurPercent = MutableStateFlow(75)
+    private val backdropDriftPercent = MutableStateFlow(65)
+    private val accentMode = MutableStateFlow(AccentColorMode.AUTO)
+    private val accentColorHex = MutableStateFlow(0xFF7C4DFFL)
     private var tasteSearchJob: Job? = null
+
     private data class SafeInsets(val left: Int = 0, val right: Int = 0, val top: Int = 0, val bottom: Int = 0)
     private data class Look(
         val startPage: StartPage,
@@ -211,6 +219,14 @@ class SettingsViewModel @Inject constructor(
         journal.state
     ) { lib, (smooth, onDrive), journalState -> lib.copy(smooth = smooth, journal = journalState, reserveOnDrive = onDrive) }
 
+    private val visualFx: Flow<VisualFx> = combine(
+        backdropBlurPercent,
+        backdropDriftPercent,
+        accentMode,
+        accentColorHex,
+        ::VisualFx
+    )
+
     private val baseState = combine(sound, look, scale, library, storage.state) { s, l, sc, lib, card ->
         SettingsUiState(
             compatibleSound = s.compatible,
@@ -261,12 +277,34 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
-    val state: StateFlow<SettingsUiState> = combine(baseState, tastesState) { ui, tastes ->
-        ui.copy(tastes = tastes)
+    val state: StateFlow<SettingsUiState> = combine(baseState, tastesState, visualFx) { ui, tastes, fx ->
+        ui.copy(
+            tastes = tastes,
+            backdropBlurPercent = fx.blurPercent,
+            backdropDriftPercent = fx.driftPercent,
+            accentMode = fx.accentMode,
+            accentColorHex = fx.accentColorHex
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     private fun save(block: suspend SettingsRepository.() -> Unit) {
         viewModelScope.launch { settings.block() }
+    }
+
+    fun setBackdropBlurPercent(percent: Int) {
+        backdropBlurPercent.value = percent.coerceIn(0, 100)
+    }
+
+    fun setBackdropDriftPercent(percent: Int) {
+        backdropDriftPercent.value = percent.coerceIn(0, 100)
+    }
+
+    fun setAccentMode(mode: AccentColorMode) {
+        accentMode.value = mode
+    }
+
+    fun setAccentColorHex(hex: Long) {
+        accentColorHex.value = hex
     }
 
     fun setCompatibleSound(enabled: Boolean) {
@@ -280,10 +318,6 @@ class SettingsViewModel @Inject constructor(
     fun setNormalizeVolume(enabled: Boolean) = save { setNormalizeVolume(enabled) }
     fun openEqualizer(activity: Activity? = null) = equalizer.open(activity)
 
-    /**
-     * The app's own equalizer: each change goes straight to it, in the order made (a drag sends many; on a pool of
-     * threads they could arrive out of order). The work is a few numbers and a write in the background.
-     */
     val equalizerActions = EqualizerActions(
         onEnabled = appEqualizer::setEnabled,
         onGain = appEqualizer::setGain,
@@ -301,10 +335,8 @@ class SettingsViewModel @Inject constructor(
     )
 
     fun setSmoothPlayback(enabled: Boolean) = save { setSmoothPlayback(enabled) }
-
     fun clearJournal() = journal.clear()
 
-    /** The journal as a file attachment + short summary (avoids Binder TransactionTooLarge), to a messenger or mail. */
     fun shareJournal(text: String) {
         viewModelScope.launch {
             val s = state.value
@@ -364,10 +396,6 @@ class SettingsViewModel @Inject constructor(
     fun setStartMusic(value: StartMusic) = save { setStartMusic(value) }
     fun setBluetoothAutoplay(enabled: Boolean) = save { setBluetoothAutoplay(enabled) }
 
-    /**
-     * «Запуск с устройством». From Android 10 the app may open itself only with «Поверх других приложений»:
-     * switching it on shows that system screen when it is not allowed yet (without it — a notification at start).
-     */
     fun setAutoStart(enabled: Boolean) {
         save { setAutoStartWithDevice(enabled) }
         if (enabled && !DeviceStartReceiver.mayOpenItself(context)) askToOpenItself()
@@ -381,7 +409,6 @@ class SettingsViewModel @Inject constructor(
     private fun askToOpenItself() {
         val ours = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, ("package:" + context.packageName).toUri())
         val any = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-        // Some head units have no such screen at all: then the notification at start stays the way
         for (intent in listOf(ours, any)) {
             try {
                 context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -394,8 +421,6 @@ class SettingsViewModel @Inject constructor(
     fun setSkipExplicit(enabled: Boolean) = save { setSkipExplicit(enabled) }
     fun setSkipAi(enabled: Boolean) = save { setSkipAi(enabled) }
     fun setReserveMb(megabytes: Int) = save { setRoadReserveMb(megabytes) }
-
-    /** The cache moves between the phone's memory and the drive: it fills afresh at the new place. */
     fun setReserveOnDrive(onDrive: Boolean) = save { setRoadReserveOnDrive(onDrive) }
     fun clearReserve() {
         viewModelScope.launch { roadReserve.clear() }
@@ -403,7 +428,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setAutoDownload(enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            // From now on: the likes made from here are downloaded; the collection so far — «Скачать всю коллекцию»
             if (enabled) {
                 libraryRepository.loadCached()
                 val liked = libraryRepository.likedTracks.value
@@ -464,7 +488,6 @@ class SettingsViewModel @Inject constructor(
         setSafeInsetBottomDp(bottom)
     }
 
-    /** Loads genres, currently liked artists, and similar artists for «Уточнить музыкальные предпочтения» (#14). */
     fun openTastes() {
         tastesState.update { it.copy(loading = true, error = false, artistQuery = "", artistSearchResults = emptyList()) }
         viewModelScope.launch {
