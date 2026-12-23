@@ -455,9 +455,6 @@ fun FullScreenPlayer(
                     clip = true
                 }
             }
-            .background(
-                Brush.verticalGradient(listOf(GlassBgTop, GlassBgMid, groundColor))
-            )
             .draggable(
                 orientation = Orientation.Vertical,
                 enabled = !showQueue && !lyricsOpen && canPullToCollapse,
@@ -474,34 +471,31 @@ fun FullScreenPlayer(
                 }
             )
     ) {
-        HiFiBackdrop(coverUrl = if (track.isRadio) null else track.coverUri.toCoverUrl(CoverSize.Small), bottomFade = false)
+        HiFiBackdrop(
+            coverUrl = if (track.isRadio) null else track.coverUri.toCoverUrl(CoverSize.Small),
+            intensity = 1.12f,
+            bottomFade = false
+        )
         Box(
             Modifier
                 .fillMaxSize()
                 .drawWithCache {
                     if (size.width <= 0f || size.height <= 0f) return@drawWithCache onDrawBehind {}
                     val neonGlow = Brush.radialGradient(
-                        0f to NeonPurple.copy(alpha = 0.36f),
-                        0.55f to NeonCyan.copy(alpha = 0.14f),
+                        0f to NeonPurple.copy(alpha = 0.22f),
+                        0.55f to NeonCyan.copy(alpha = 0.09f),
                         1f to Color.Transparent,
                         center = Offset(size.width * 0.5f, size.height * 0.25f),
                         radius = (maxOf(size.width, size.height) * 0.65f).coerceAtLeast(1f)
                     )
-                    val vignette = Brush.radialGradient(
-                        0.3f to Color.Transparent,
-                        1f to groundColor.copy(alpha = 0.78f),
-                        center = Offset(size.width / 2f, size.height * 0.3f),
-                        radius = (maxOf(size.width, size.height) * 0.62f).coerceAtLeast(1f)
-                    )
                     val fade = Brush.verticalGradient(
                         0f to Color.Transparent,
-                        1f to groundColor,
-                        startY = size.height * 0.48f,
-                        endY = size.height * 0.86f
+                        1f to groundColor.copy(alpha = 0.88f),
+                        startY = size.height * 0.56f,
+                        endY = size.height * 0.94f
                     )
                     onDrawBehind {
                         drawRect(neonGlow)
-                        drawRect(vignette)
                         drawRect(fade)
                     }
                 }
