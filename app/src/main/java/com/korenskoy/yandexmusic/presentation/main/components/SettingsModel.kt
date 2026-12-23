@@ -40,6 +40,11 @@ enum class SettingsPage {
         }
 }
 
+enum class AccentColorMode {
+    AUTO,
+    PRESET
+}
+
 @Immutable
 data class GenreItem(
     val id: String,
@@ -107,6 +112,10 @@ data class SettingsUiState(
     val uiScaleAuto: Boolean = true,
     val uiScaleManual: Float = 1f,
     val animationMode: AnimationMode = AnimationMode.AUTO,
+    val backdropBlurPercent: Int = 75,
+    val backdropDriftPercent: Int = 65,
+    val accentMode: AccentColorMode = AccentColorMode.AUTO,
+    val accentColorHex: Long = 0xFF7C4DFFL,
     val autoCheckUpdates: Boolean = com.korenskoy.yandexmusic.domain.repository.SettingsRepository.DEFAULT_AUTO_CHECK_UPDATES,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val themeScheduleType: ThemeScheduleType = ThemeScheduleType.CUSTOM,
@@ -172,6 +181,10 @@ data class SettingsActions(
     val onUiScaleAutoChange: (Boolean) -> Unit = {},
     val onUiScaleManualChange: (Float) -> Unit = {},
     val onAnimationModeChange: (AnimationMode) -> Unit = {},
+    val onBackdropBlurChange: (Int) -> Unit = {},
+    val onBackdropDriftChange: (Int) -> Unit = {},
+    val onAccentModeChange: (AccentColorMode) -> Unit = {},
+    val onAccentColorChange: (Long) -> Unit = {},
     val onAutoCheckUpdatesChange: (Boolean) -> Unit = {},
     val onThemeModeChange: (AppThemeMode) -> Unit = {},
     val onThemeScheduleTypeChange: (ThemeScheduleType) -> Unit = {},
