@@ -225,14 +225,12 @@ fun HomeScreen(
                 .padding(bottom = contentBottom),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Строка поиска + кнопка настройки волны (физический каркас 1-го экрана)
             TopSearchAndTuneBar(
                 title = title,
                 onTune = onTune,
                 onOpenPlayer = onOpenPlayer
             )
 
-            // Чипы волны (если активна настройка / волна по треку)
             WaveTuneChips(
                 tuning = tuning,
                 trackWave = trackWaveSeed != null,
@@ -242,7 +240,6 @@ fun HomeScreen(
                 onReset = onResetTuning
             )
 
-            // 2. Блок «Сейчас играет» (кольцо + ручка волны + инфо трека)
             NowPlayingWaveCard(
                 track = waveTrack,
                 startsWith = shelf.startsWith,
@@ -257,14 +254,13 @@ fun HomeScreen(
                 onOpenPlayer = onOpenPlayer
             )
 
-            // 3. Горизонтальная лента «Избранные треки» (физический слот из превью/полки)
             val quickTracks = remember(shelf.shelf, waveTrack) {
                 (listOfNotNull(waveTrack) + shelf.shelf).distinctBy { it.idString }.take(8)
             }
             if (quickTracks.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = stringResource(R.string.library_favorites),
+                        text = stringResource(R.string.library_liked),
                         color = HiFi.palette.textPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -283,7 +279,6 @@ fun HomeScreen(
                 }
             }
 
-            // 4. Полка «Дальше в волне» / плейлисты
             WaveShelf(
                 state = shelf,
                 shimmer = shimmer,
@@ -293,7 +288,6 @@ fun HomeScreen(
                 cardSize = portraitShelfCard(windowSize.widthDp.dp)
             )
 
-            // 5. Нижний блок «Для вас» (2 карточки быстрого доступа)
             ForYouRow(
                 onWaveClick = onPlayPause,
                 onPlayerClick = onOpenPlayer
@@ -743,3 +737,4 @@ private fun SkeletonBlock(modifier: Modifier, radius: Dp, phase: State<Float>?, 
         }
     )
 }
+
