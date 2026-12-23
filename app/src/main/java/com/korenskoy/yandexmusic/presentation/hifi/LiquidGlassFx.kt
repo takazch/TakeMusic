@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -167,7 +168,7 @@ fun LiquidGlassButton(
                     )
                 )
             )
-            .border(shape.let { androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp.Hairline, borderColor) }, shape)
+            .border(1.dp, borderColor, shape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
