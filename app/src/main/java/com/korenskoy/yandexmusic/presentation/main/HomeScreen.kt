@@ -369,12 +369,18 @@ private fun WaveSettingsFooterRow(
                 text = stringResource(R.string.wave_title),
                 color = palette.textPrimary,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = stringResource(R.string.wave_player),
                 color = palette.textSecondary,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
         if (onReset != null) {
