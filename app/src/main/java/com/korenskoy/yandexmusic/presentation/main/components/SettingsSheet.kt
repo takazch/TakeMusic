@@ -117,7 +117,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -148,10 +147,6 @@ import kotlin.math.roundToInt
 private const val SOURCE_URL = "https://github.com/KorenskoyR/YandexMusicLite"
 private const val LICENSE_URL = "https://github.com/KorenskoyR/YandexMusicLite/blob/main/LICENSE"
 
-/**
- * Settings: a short root list (the account card and three sections), and one page per section. On a
- * side (head unit, phone on its side) the sections stay on the left and the open one fills the right.
- */
 @Composable
 fun SettingsSheet(
     state: SettingsUiState,
@@ -160,8 +155,6 @@ fun SettingsSheet(
     initialPage: SettingsPage? = null
 ) {
     val isLandscape = com.korenskoy.yandexmusic.utils.isLandscapeWindow()
-    // Two panes (the sections beside the page) only where both have room: a lying window of a split screen
-    // (480 dp) cut the page's choices and buttons; narrower ones go page by page, as standing
     val twoPanes = isLandscape && com.korenskoy.yandexmusic.utils.currentWindowSizeDp().widthDp >= SETTINGS_TWO_PANES_DP
     val palette = HiFi.palette
     val context = LocalContext.current
@@ -176,14 +169,11 @@ fun SettingsSheet(
     var confirmClear by remember { mutableStateOf(false) }
     var pageName by rememberSaveable { mutableStateOf(initialPage?.name) }
     val page = pageName?.let { SettingsPage.valueOf(it) }
-    // On a side there is always an open section; in portrait Back first returns to the root list
 
     val pageActions = actions.copyWith(onLogout = { confirmLogout = true }, onClearDownloads = { confirmClear = true }, close = close)
 
     AppDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        // Inside the dialog's window: Back there first steps out of a page to the root list, then closes
         BackHandler(enabled = !twoPanes && page != null) { pageName = page?.parent?.name }
-        // Lying, a sub-page steps back to its page in the pane
         BackHandler(enabled = twoPanes && page?.parent != null) { pageName = page?.parent?.name }
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(visibleState = visible, enter = HiFiMotion.scrimEnter(), exit = HiFiMotion.scrimExit()) {
@@ -197,8 +187,6 @@ fun SettingsSheet(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    // Clear of every system bar on any side (a car's own panel on the left, a camera cutout, bottom nav bar);
-                    // applied to the full-size container so Alignment.Center stays strictly inside the safe area
                     .windowInsetsPadding(WindowInsets.safeDrawing),
                 contentAlignment = Alignment.Center
             ) {
@@ -238,7 +226,6 @@ fun SettingsSheet(
                                 }
                                 Spacer(Modifier.width(12.dp))
                             }
-                            // A long title («Поддержать разработчика») gets smaller on a narrow phone, never cut
                             BasicText(
                                 text = sub?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
                                 style = HiFiType.LargeTitle.copy(fontSize = if (sub != null) 24.sp else 28.sp, lineHeight = 34.sp, color = palette.textPrimary),
@@ -282,7 +269,6 @@ fun SettingsSheet(
                                             .animateContentSize(HiFiMotion.windowSize())
                                             .padding(bottom = 18.dp)
                                     ) {
-                                        // A sub-page in the pane has its own way back
                                         shown.parent?.let { parent -> SubPageHeader(shown) { pageName = parent.name } }
                                         SettingsPageContent(shown, state, pageActions) { pageName = it.name }
                                     }
@@ -362,14 +348,11 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.TASTES -> Icons.Rounded.AutoAwesome
     }
 
-/** The actions a page uses, with the ones that need the sheet (confirmations, closing) wired to it. */
 private fun SettingsActions.copyWith(onLogout: () -> Unit, onClearDownloads: () -> Unit, close: () -> Unit) = copy(
     onAddAccount = { onAddAccount(); close() },
     onLogout = onLogout,
     onClearDownloads = onClearDownloads
 )
-
-// region Summaries: one line under each section
 
 @Composable
 private fun accountSummary(state: SettingsUiState): String =
@@ -403,13 +386,10 @@ private fun interfaceSummary(state: SettingsUiState): String {
     return stringResource(R.string.settings_summary_interface, open.unbroken(), wheel.unbroken(), scale.unbroken())
 }
 
-/** A value such as "100 МБ" never breaks across two lines. */
 private fun String.unbroken(): String = replace(' ', ' ')
 
 @Composable
 private fun aboutSummary(): String = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)
-
-// endregion
 
 @Composable
 private fun ColumnScope.RootPage(state: SettingsUiState, onOpen: (SettingsPage) -> Unit) {
@@ -501,7 +481,6 @@ private fun ColumnScope.SettingsPageContent(page: SettingsPage, state: SettingsU
     }
 }
 
-/** Lying, a sub-page's title in the pane with the way back to its page. */
 @Composable
 private fun SubPageHeader(page: SettingsPage, onBack: () -> Unit) {
     val palette = HiFi.palette
@@ -543,9 +522,7 @@ private fun ColumnScope.PlaybackPage(
         SoundQualityRow(state.compatibleSound, actions.onCompatibleSoundChange)
         CrossfadeRow(state.crossfadeSeconds, actions.onCrossfadeChange)
         SwitchRow(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.settings_normalize), stringResource(R.string.settings_normalize_hint), state.normalizeVolume, actions.onNormalizeVolumeChange)
-        // Always in its place, so it is never "gone": without an equalizer on the device it says so
         LaunchedEffect(Unit) { actions.onRefreshEqualizer() }
-        // The app's own equalizer first, on every device; the device's own (when there is one) inside it, second
         val eq = state.appEqualizer
         SettingsRow(
             icon = Icons.Rounded.Equalizer,
@@ -628,12 +605,10 @@ private fun ColumnScope.PlaybackPage(
         val palette = HiFi.palette
         SwitchRow(Icons.Rounded.Timeline, stringResource(R.string.settings_smooth), stringResource(R.string.settings_smooth_hint), state.smoothPlayback, actions.onSmoothPlaybackChange)
         RoadReserveRows(state.reserveMb, actions.onReserveChange, state.reserveUsedBytes, actions.onClearReserve, state.compatibleSound)
-        // Only where a file-based card or direct drive can hold the reserve (SAF-only USB does not support File I/O)
         val hasAnyDrive = state.storage.cardAvailable || state.storage.usbAvailable
         if (shouldShowReserveOnDrive(state.storage, state.reserveMb, state.reserveOnDrive)) {
             ReservePlaceRow(state.reserveOnDrive, state.storage.cardIsUsb || state.storage.place == Place.USB, hasAnyDrive, actions.onReservePlaceChange)
         }
-        // Nothing to play from while the link is uneven: said where the choice is made
         if (state.smoothPlayback && state.reserveMb == 0) {
             Text(
                 stringResource(R.string.settings_smooth_no_cache),
@@ -661,7 +636,6 @@ private fun ColumnScope.PlaybackPage(
         )
         StoragePlaceRow(state.storage, actions)
         val storage = state.storage
-        // Several drives the app can write to by itself: which one (shown while the downloads are on one)
         if (storage.place == Place.CARD && storage.drives.size > 1 && storage.moving == null) {
             RadioListRow(
                 icon = Icons.Rounded.Usb,
@@ -673,7 +647,6 @@ private fun ColumnScope.PlaybackPage(
                 onSelect = { actions.onDriveChosen(storage.drives[it].path) }
             )
         }
-        // Manual drive path entry is always accessible when no move is in progress (some OEM pickers hide USB drives)
         if (storage.moving == null) {
             StoragePathRow(
                 check = storage.pathCheck,
@@ -757,7 +730,6 @@ private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsA
             Spacer(Modifier.heightIn(min = 10.dp))
             SettingsHint(stringResource(R.string.settings_car_under_hint))
         }
-        // Only where three columns can be at all: a flat head unit, not a phone or a tablet
         val window = currentWindowSizeDp()
         if (carWidePossible(maxOf(window.widthDp, window.heightDp).dp, minOf(window.widthDp, window.heightDp).dp)) {
             SegmentedRow(Icons.Rounded.ViewColumn, stringResource(R.string.settings_car_layout)) {
@@ -776,7 +748,6 @@ private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsA
             }
         }
     }
-    // Beside the car: the microphone of "В авто" is where it is asked for most
     VoiceSearchGroup()
     SettingsGroup(stringResource(R.string.settings_g_look)) {
         SwitchRow(
@@ -803,6 +774,14 @@ private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsA
             Spacer(Modifier.heightIn(min = 10.dp))
             SettingsHint(stringResource(R.string.settings_animations_note))
         }
+        BackdropBlurRow(state.backdropBlurPercent, actions.onBackdropBlurChange)
+        BackdropDriftRow(state.backdropDriftPercent, actions.onBackdropDriftChange)
+        AccentColorRow(
+            mode = state.accentMode,
+            selectedHex = state.accentColorHex,
+            onModeChange = actions.onAccentModeChange,
+            onColorChange = actions.onAccentColorChange
+        )
     }
 }
 
@@ -1098,7 +1077,6 @@ private fun ColumnScope.AboutPage(state: SettingsUiState, actions: SettingsActio
     }
     if (journalOpen) {
         val context = LocalContext.current
-        // Asked again on coming back from the system's screen: the hint goes once it is allowed
         var restricted by remember { mutableStateOf(BackgroundWork.restricted(context)) }
         LifecycleResumeEffect(Unit) {
             restricted = BackgroundWork.restricted(context)
@@ -1140,7 +1118,6 @@ private fun SwitchRow(icon: ImageVector, title: String, hint: String, checked: B
     )
 }
 
-/** A choice of a few options with a line of explanation each: segments would cut the longer names. */
 @Composable
 private fun RadioListRow(icon: ImageVector, title: String, options: List<Pair<String, String?>>, selectedIndex: Int, onSelect: (Int) -> Unit) {
     val palette = HiFi.palette
@@ -1198,10 +1175,6 @@ private fun SettingsNote(text: String) {
     Text(text, color = HiFi.palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
 }
 
-/**
- * "Где хранить": the phone's memory, the SD card (when there is one) or a flash drive. A flash drive needs a
- * folder picked once in the system window; without that window (some head units) it says so.
- */
 @Composable
 private fun StoragePlaceRow(storage: StorageStatus, actions: SettingsActions) {
     var noPicker by remember { mutableStateOf(false) }
@@ -1217,13 +1190,10 @@ private fun StoragePlaceRow(storage: StorageStatus, actions: SettingsActions) {
         }
     }
     val withCard = storage.cardAvailable || storage.onCard
-    // A drive the app writes to by itself is named for what it is: a flash drive or an SD card
     val cardName = stringResource(if (storage.cardIsUsb) R.string.settings_storage_flash else R.string.settings_storage_card)
-    // The flash drive's picked folder: where the system window is (and no flash drive is offered already), or chosen before
     val withUsb = storage.onUsb || storage.usbChosen || (storage.pickerAvailable && !(withCard && storage.cardIsUsb))
     val places = listOfNotNull(Place.INTERNAL, Place.CARD.takeIf { withCard }, Place.USB.takeIf { withUsb })
     SegmentedRow(Icons.Rounded.SdCard, stringResource(R.string.settings_storage_place)) {
-        // Only the phone's memory: nothing to switch between, the line under it says why
         if (places.size > 1) HiFiSegmented(
             options = places.map {
                 when (it) {
@@ -1236,7 +1206,6 @@ private fun StoragePlaceRow(storage: StorageStatus, actions: SettingsActions) {
             onSelect = { index ->
                 val place = places[index]
                 if (storage.moving == null) {
-                    // A drive not there yet (or never picked): the system window asks for the folder first
                     if (place == Place.USB && !storage.usbAvailable) pickFolder() else actions.onStoragePlaceChange(place)
                 }
             },
@@ -1313,5 +1282,4 @@ internal fun resolveStorageHintKind(storage: StorageStatus, noPicker: Boolean): 
     }
 }
 
-/** The narrowest window that shows the sections of the settings beside the page. */
 private const val SETTINGS_TWO_PANES_DP = 700
