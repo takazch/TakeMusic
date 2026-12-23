@@ -1,15 +1,23 @@
 package com.korenskoy.yandexmusic.presentation.hifi
 
 import android.graphics.Bitmap
-import com.korenskoy.yandexmusic.utils.CoverSize
 import android.os.Build
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -25,15 +33,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import com.korenskoy.yandexmusic.utils.CoverSize
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 import kotlin.random.Random
 
-/** Film grain: one small noise tile made once per process and repeated, never per frame. */
 private object GrainTexture {
     private const val SIZE = 96
     val bitmap: ImageBitmap by lazy {
         val random = Random(7)
-        // Light and dark specks in equal measure, so the grain adds texture without lifting the black
         val pixels = IntArray(SIZE * SIZE) {
             val alpha = random.nextInt(0x38)
             val v = if (random.nextBoolean()) 0xFF else 0x00
@@ -46,7 +55,6 @@ private object GrainTexture {
     }
 }
 
-/** Grain on top of whatever was drawn before; skipped in light mode. */
 fun Modifier.hifiGrain(enabled: Boolean, alpha: Float = 0.5f): Modifier = if (!enabled) this else drawWithCache {
     val brush = GrainTexture.brush
     onDrawWithContent {
@@ -55,13 +63,6 @@ fun Modifier.hifiGrain(enabled: Boolean, alpha: Float = 0.5f): Modifier = if (!e
     }
 }
 
-/**
- * The living background of every page: the app tint as a soft glow (or, on Android 12+ outside light
- * mode, the real cover blurred), a vignette and film grain. Static: drawn once, then only when the
- * tint changes, so it costs nothing while scrolling.
- *
- * [glowCenter] is a fraction of the size; [bottomFade] darkens the lower part for overlays.
- */
 @Composable
 fun HiFiBackdrop(
     modifier: Modifier = Modifier,
@@ -74,6 +75,27 @@ fun HiFiBackdrop(
     val lite = LocalHiFiLite.current
     val palette = HiFi.palette
     val liveBlur = !lite && coverUrl != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    val auraTransition = rememberInfiniteTransition(label = "hifi_backdrop_aura")
+    val phase by auraTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (Math.PI * 2.0).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "hifi_backdrop_phase"
+    )
+    val drift by auraTransition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hifi_backdrop_drift"
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -82,8 +104,11 @@ fun HiFiBackdrop(
         if (liveBlur) {
             val context = LocalContext.current
             AsyncImage(
-                // The small cover, shared with the mini-player and the rows: it is blurred anyway
-                model = ImageRequest.Builder(context).data(coverUrl).size(CoverSize.Small.px).memoryCacheKey(CoverSize.Small.memoryKey(coverUrl)).build(),
+                model = ImageRequest.Builder(context)
+                    .data(coverUrl)
+                    .size(CoverSize.Small.px)
+                    .memoryCacheKey(CoverSize.Small.memoryKey(coverUrl))
+                    .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -95,48 +120,70 @@ fun HiFiBackdrop(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .drawWithCache {
-                    if (size.width <= 0f || size.height <= 0f) return@drawWithCache onDrawBehind {}
+                .drawBehind {
+                    if (size.width <= 0f || size.height <= 0f) return@drawBehind
                     val maxDim = max(size.width, size.height)
-                    val center = Offset(size.width * glowCenter.x, size.height * glowCenter.y)
+                    val animated = !lite
+                    val angle = if (animated) phase else 0f
+                    val scale = if (animated) drift else 1f
+
+                    val center1 = Offset(
+                        x = size.width * (glowCenter.x + if (animated) 0.22f * cos(angle) else 0f),
+                        y = size.height * (glowCenter.y + if (animated) 0.14f * sin(angle) else 0f)
+                    )
+                    val center2 = Offset(
+                        x = size.width * ((1f - glowCenter.x * 0.3f) + if (animated) -0.24f * sin(angle * 0.85f) else 0f),
+                        y = size.height * ((glowCenter.y + 0.32f) + if (animated) 0.16f * cos(angle * 0.7f) else 0f)
+                    )
+
                     val glowAlpha = if (palette.isDark) {
-                        if (liveBlur) 0.30f else 0.55f
+                        if (liveBlur) 0.34f else 0.58f
                     } else {
-                        if (liveBlur) 0.14f else 0.22f
+                        if (liveBlur) 0.16f else 0.25f
                     }
-                    val secondAlpha = if (palette.isDark) 0.40f else 0.16f
-                    val glow = Brush.radialGradient(
-                        colors = listOf(
-                            tint.primary.copy(alpha = glowAlpha * intensity),
-                            tint.primary.copy(alpha = glowAlpha * 0.3f * intensity),
-                            Color.Transparent
-                        ),
-                        center = center,
-                        radius = maxDim * 0.72f
+                    val secondAlpha = if (palette.isDark) 0.42f else 0.18f
+
+                    drawRect(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                tint.primary.copy(alpha = glowAlpha * intensity),
+                                tint.primary.copy(alpha = glowAlpha * 0.28f * intensity),
+                                Color.Transparent
+                            ),
+                            center = center1,
+                            radius = maxDim * 0.74f * scale
+                        )
                     )
-                    val second = Brush.radialGradient(
-                        colors = listOf(tint.secondary.copy(alpha = secondAlpha * intensity), Color.Transparent),
-                        center = Offset(size.width * (1f - glowCenter.x * 0.3f), size.height * (glowCenter.y + 0.32f)),
-                        radius = maxDim * 0.5f
+                    drawRect(
+                        Brush.radialGradient(
+                            colors = listOf(tint.secondary.copy(alpha = secondAlpha * intensity), Color.Transparent),
+                            center = center2,
+                            radius = maxDim * 0.56f / scale
+                        )
                     )
-                    val vignette = Brush.radialGradient(
-                        colors = listOf(Color.Transparent, Color.Transparent, palette.ground.copy(alpha = if (palette.isDark) 0.82f else 0.65f)),
-                        center = Offset(size.width * 0.5f, size.height * 0.36f),
-                        radius = maxDim * 0.85f
+                    drawRect(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Transparent,
+                                palette.ground.copy(alpha = if (palette.isDark) 0.82f else 0.65f)
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.36f),
+                            radius = maxDim * 0.85f
+                        )
                     )
-                    val fade = Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.55f to Color.Transparent,
-                        1f to palette.ground.copy(alpha = if (palette.isDark) 0.92f else 0.88f)
-                    )
-                    onDrawBehind {
-                        drawRect(glow)
-                        drawRect(second)
-                        drawRect(vignette)
-                        if (bottomFade) drawRect(fade)
+                    if (bottomFade) {
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.55f to Color.Transparent,
+                                1f to palette.ground.copy(alpha = if (palette.isDark) 0.92f else 0.88f)
+                            )
+                        )
                     }
                 }
                 .hifiGrain(enabled = !lite, alpha = if (palette.isDark) 0.45f else 0.18f)
         )
     }
 }
+
