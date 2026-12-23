@@ -37,24 +37,33 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Заметный переливающийся liquid-aura фон: 3 дрейфующих пятна + медленный поворот градиента.
+ */
 @Composable
 fun Modifier.animatedTrackAura(
     accentColor: Color,
-    secondaryColor: Color = Color(0xFF283548),
+    secondaryColor: Color = Color(0xFF4B6CB7),
+    tertiaryColor: Color = Color(0xFF8E2DE2),
     enabled: Boolean = true
 ): Modifier {
     val palette = HiFi.palette
-    val baseBg = if (palette.isDark) Color(0xFF0A0C10) else Color(0xFFF3F5F8)
+    val baseBg = if (palette.isDark) Color(0xFF090B10) else Color(0xFFF2F4F8)
 
     val primary by animateColorAsState(
-        targetValue = accentColor.copy(alpha = if (palette.isDark) 0.42f else 0.24f),
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        targetValue = accentColor.copy(alpha = if (palette.isDark) 0.58f else 0.34f),
+        animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
         label = "aura_primary"
     )
     val secondary by animateColorAsState(
-        targetValue = secondaryColor.copy(alpha = if (palette.isDark) 0.28f else 0.16f),
-        animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+        targetValue = secondaryColor.copy(alpha = if (palette.isDark) 0.44f else 0.24f),
+        animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
         label = "aura_secondary"
+    )
+    val tertiary by animateColorAsState(
+        targetValue = tertiaryColor.copy(alpha = if (palette.isDark) 0.38f else 0.20f),
+        animationSpec = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
+        label = "aura_tertiary"
     )
 
     val transition = rememberInfiniteTransition(label = "liquid_aura")
@@ -62,19 +71,19 @@ fun Modifier.animatedTrackAura(
         initialValue = 0f,
         targetValue = (Math.PI * 2.0).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11000, easing = LinearEasing),
+            animation = tween(durationMillis = 6500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "aura_phase"
     )
-    val pulse by transition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.16f,
+    val sweep by transition.animateFloat(
+        initialValue = -0.35f,
+        targetValue = 1.35f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5500, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 5200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "aura_pulse"
+        label = "aura_sweep"
     )
 
     return this
@@ -83,31 +92,59 @@ fun Modifier.animatedTrackAura(
             if (!enabled) return@drawBehind
             val w = size.width
             val h = size.height
+            val maxDim = maxOf(w, h)
+
             val c1 = Offset(
-                x = w * (0.5f + 0.34f * cos(phase)),
-                y = h * (0.28f + 0.22f * sin(phase))
+                x = w * (0.5f + 0.42f * cos(phase)),
+                y = h * (0.26f + 0.26f * sin(phase))
             )
             val c2 = Offset(
-                x = w * (0.5f - 0.36f * cos(phase * 0.8f + 1.2f)),
-                y = h * (0.72f + 0.20f * sin(phase * 0.7f))
+                x = w * (0.5f - 0.44f * cos(phase * 0.9f + 1.4f)),
+                y = h * (0.64f + 0.28f * sin(phase * 0.75f + 0.5f))
             )
+            val c3 = Offset(
+                x = w * (0.2f + 0.6f * ((sin(phase * 0.6f) + 1f) * 0.5f)),
+                y = h * (0.85f - 0.35f * cos(phase * 0.5f))
+            )
+
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(primary, Color.Transparent),
                     center = c1,
-                    radius = maxOf(w, h) * 0.72f * pulse
+                    radius = maxDim * 0.78f
                 )
             )
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(secondary, Color.Transparent),
                     center = c2,
-                    radius = maxOf(w, h) * 0.65f / pulse
+                    radius = maxDim * 0.70f
+                )
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(tertiary, Color.Transparent),
+                    center = c3,
+                    radius = maxDim * 0.62f
+                )
+            )
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = if (palette.isDark) 0.06f else 0.14f),
+                        Color.Transparent
+                    ),
+                    start = Offset(w * (sweep - 0.6f), 0f),
+                    end = Offset(w * (sweep + 0.6f), h)
                 )
             )
         }
 }
 
+/**
+ * Прозрачная liquid-glass кнопка с пружинным нажатием, бегущим бликом и анимацией активного состояния.
+ */
 @Composable
 fun LiquidGlassButton(
     onClick: () -> Unit,
@@ -122,32 +159,43 @@ fun LiquidGlassButton(
     val pressed by interaction.collectIsPressedAsState()
     val palette = HiFi.palette
 
+    val transition = rememberInfiniteTransition(label = "lg_shine")
+    val shineShift by transition.animateFloat(
+        initialValue = -1.4f,
+        targetValue = 2.4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "lg_shine_shift"
+    )
+
     val scale by animateFloatAsState(
         targetValue = when {
-            pressed -> 0.91f
-            active -> 1.03f
+            pressed -> 0.86f
+            active -> 1.05f
             else -> 1f
         },
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f),
+        animationSpec = spring(dampingRatio = 0.52f, stiffness = 620f),
         label = "lg_scale"
     )
-    val fillColor by animateColorAsState(
+    val fillAlpha by animateFloatAsState(
         targetValue = when {
-            pressed -> Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.72f)
-            active -> Color.White.copy(alpha = if (palette.isDark) 0.19f else 0.62f)
-            else -> Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.45f)
+            pressed -> if (palette.isDark) 0.30f else 0.55f
+            active -> if (palette.isDark) 0.20f else 0.38f
+            else -> if (palette.isDark) 0.11f else 0.24f
         },
         animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "lg_fill"
+        label = "lg_fill_alpha"
     )
-    val borderColor by animateColorAsState(
-        targetValue = if (pressed || active) {
-            Color.White.copy(alpha = if (palette.isDark) 0.45f else 0.85f)
-        } else {
-            Color.White.copy(alpha = if (palette.isDark) 0.20f else 0.55f)
+    val borderAlpha by animateFloatAsState(
+        targetValue = when {
+            pressed -> 0.85f
+            active -> 0.58f
+            else -> if (palette.isDark) 0.34f else 0.65f
         },
-        animationSpec = tween(220),
-        label = "lg_border"
+        animationSpec = tween(200),
+        label = "lg_border_alpha"
     )
 
     val sizeMod = if (size != null) Modifier.size(size) else Modifier
@@ -163,12 +211,27 @@ fun LiquidGlassButton(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        fillColor.copy(alpha = (fillColor.alpha * 1.25f).coerceAtMost(0.85f)),
-                        fillColor.copy(alpha = (fillColor.alpha * 0.65f).coerceAtLeast(0.06f))
+                        Color.White.copy(alpha = fillAlpha * 1.35f),
+                        Color.White.copy(alpha = fillAlpha * 0.35f)
                     )
                 )
             )
-            .border(1.dp, borderColor, shape)
+            .drawBehind {
+                val w = size.width
+                val h = size.height
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = if (active || pressed) 0.26f else 0.14f),
+                            Color.Transparent
+                        ),
+                        start = Offset(w * (shineShift - 0.35f), 0f),
+                        end = Offset(w * (shineShift + 0.35f), h)
+                    )
+                )
+            }
+            .border(1.2.dp, Color.White.copy(alpha = borderAlpha), shape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
