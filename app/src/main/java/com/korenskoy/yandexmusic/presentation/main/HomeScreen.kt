@@ -342,7 +342,7 @@ private fun TopSearchAndTuneBar(
                 .clickable(onClick = onTune),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.wave_tune), tint = palette.textPrimary)
+            Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.wave_title), tint = palette.textPrimary)
         }
     }
 }
