@@ -235,7 +235,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HiFiLargeTitle(title = title, modifier = Modifier.weight(1f))
+                HiFiLargeTitle(text = title, modifier = Modifier.weight(1f))
                 HiFiLinkBadge()
             }
 
