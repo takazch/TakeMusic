@@ -25,6 +25,7 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiDialogAction
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiAlertDialog
 import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -74,6 +75,16 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiLiveLine
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
 import com.korenskoy.yandexmusic.presentation.hifi.rememberPredictiveBack
+import com.korenskoy.yandexmusic.ui.theme.GlassBgBottom
+import com.korenskoy.yandexmusic.ui.theme.GlassBgMid
+import com.korenskoy.yandexmusic.ui.theme.GlassBgTop
+import com.korenskoy.yandexmusic.ui.theme.GlassBorder
+import com.korenskoy.yandexmusic.ui.theme.GlassFill
+import com.korenskoy.yandexmusic.ui.theme.GlassFillStrong
+import com.korenskoy.yandexmusic.ui.theme.NeonCyan
+import com.korenskoy.yandexmusic.ui.theme.NeonPink
+import com.korenskoy.yandexmusic.ui.theme.NeonPurple
+import com.korenskoy.yandexmusic.ui.theme.TextPrimaryGlass
 import com.korenskoy.yandexmusic.utils.CoverSize
 import com.korenskoy.yandexmusic.utils.toCoverUrl
 import kotlinx.coroutines.launch
@@ -130,15 +141,24 @@ object PlayerGesture {
     fun direction(previousIndex: Int, newIndex: Int): Int = if (previousIndex >= 0 && newIndex in 0 until previousIndex) -1 else 1
 }
 
-/**
- * The full-screen player in the Hi-Fi language: glass header, a large cover with a gloss, the shared
- * timeline with elapsed / remaining time, glass like and dislike around three metal knobs, and a glass
- * "Далее" plate that opens the queue.
- *
- * It follows the finger: pulled down, it slides away with the screen behind showing and closes past a
- * fifth of its height or on a fling; the predictive Back gesture shrinks it towards where Back leads.
- * A new track slides in from the side it came from. [progress] is read only where it is drawn.
- */
+private fun Modifier.glassNeonBorder(cornerRadius: androidx.compose.ui.unit.Dp = 28.dp): Modifier =
+    this
+        .clip(RoundedCornerShape(cornerRadius))
+        .background(GlassFill)
+        .border(
+            BorderStroke(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        GlassBorder,
+                        NeonCyan.copy(alpha = 0.35f),
+                        NeonPink.copy(alpha = 0.35f)
+                    )
+                )
+            ),
+            shape = RoundedCornerShape(cornerRadius)
+        )
+
 // coverModifier carries the shared cover transition; it belongs to the cover, not to the whole screen
 @Suppress("ModifierParameter")
 @Composable
@@ -193,7 +213,6 @@ fun FullScreenPlayer(
 ) {
     val palette = HiFi.palette
     var showQueue by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialQueueOpen) }
-    // Taking a downloaded track off the device is asked first; pin the track so auto-advance cannot delete the next one
     var askRemoveTrack by remember { mutableStateOf<TrackDetailsDto?>(null) }
     LaunchedEffect(track.idString) { askRemoveTrack = null }
     askRemoveTrack?.let { target ->
@@ -234,7 +253,6 @@ fun FullScreenPlayer(
     val durationMs = (track.durationMs ?: 0L).coerceAtLeast(0L)
     val direction = rememberTrackDirection(track.idString, resolvedIndex)
 
-    // Pull-down to close, following the finger; reset on entry so a rapid re-open never keeps a stale offset
     val pull = remember { Animatable(0f) }
     LaunchedEffect(Unit) { pull.snapTo(0f) }
     val landscapeControlsScroll = rememberScrollState()
@@ -260,9 +278,7 @@ fun FullScreenPlayer(
         )
         SleepTimerCaption(state = sleepTimer)
     }
-    // Open words stay open on the next track and show its words; a track without any closes them
     var lyricsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialLyricsOpen) }
-    // The words of the track take the cover's place while asked for; auto-retry only while open
     val lyrics = rememberLyrics(track, autoRetry = lyricsOpen)
     LaunchedEffect(lyrics == null, lyrics?.answer) { if (lyricsClose(lyrics)) lyricsOpen = false }
     val cover = @Composable { modifier: Modifier ->
@@ -314,19 +330,21 @@ fun FullScreenPlayer(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 if (qualityToShow != null) {
-                    QualityChip(
-                        isRadio = track.isRadio,
-                        onClick = onQualityClick,
-                        overrideText = qualityToShow
-                    )
+                    Box(Modifier.glassNeonBorder(16.dp)) {
+                        QualityChip(
+                            isRadio = track.isRadio,
+                            onClick = onQualityClick,
+                            overrideText = qualityToShow
+                        )
+                    }
                 }
                 if (showOriginalBadge) {
                     Box(
                         Modifier
                             .height(28.dp)
                             .clip(CircleShape)
-                            .background(palette.pillFill, CircleShape)
-                            .border(1.dp, palette.glassBorder, CircleShape)
+                            .background(GlassFillStrong, CircleShape)
+                            .border(1.dp, GlassBorder, CircleShape)
                             .then(
                                 if (qualityToShow == null && !track.isRadio) {
                                     Modifier.clickable(
@@ -342,7 +360,7 @@ fun FullScreenPlayer(
                     ) {
                         Text(
                             text = originalLabel,
-                            color = palette.textPrimary,
+                            color = TextPrimaryGlass,
                             fontSize = 11.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             maxLines = 1,
@@ -420,7 +438,7 @@ fun FullScreenPlayer(
             landscapeAtTop && portraitAtTop
         }
     }
-    val groundColor = palette.ground
+    val groundColor = GlassBgBottom
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -437,7 +455,9 @@ fun FullScreenPlayer(
                     clip = true
                 }
             }
-            .background(groundColor)
+            .background(
+                Brush.verticalGradient(listOf(GlassBgTop, GlassBgMid, groundColor))
+            )
             .draggable(
                 orientation = Orientation.Vertical,
                 enabled = !showQueue && !lyricsOpen && canPullToCollapse,
@@ -454,27 +474,33 @@ fun FullScreenPlayer(
                 }
             )
     ) {
-        // Living background: the app tint and (Android 12+) the cover itself, blurred; then a vignette
-        // around the cover and a fade to the ground under the controls
         HiFiBackdrop(coverUrl = if (track.isRadio) null else track.coverUri.toCoverUrl(CoverSize.Small), bottomFade = false)
         Box(
             Modifier
                 .fillMaxSize()
                 .drawWithCache {
                     if (size.width <= 0f || size.height <= 0f) return@drawWithCache onDrawBehind {}
+                    val neonGlow = Brush.radialGradient(
+                        0f to NeonPurple.copy(alpha = 0.36f),
+                        0.55f to NeonCyan.copy(alpha = 0.14f),
+                        1f to Color.Transparent,
+                        center = Offset(size.width * 0.5f, size.height * 0.25f),
+                        radius = (maxOf(size.width, size.height) * 0.65f).coerceAtLeast(1f)
+                    )
                     val vignette = Brush.radialGradient(
                         0.3f to Color.Transparent,
-                        1f to groundColor.copy(alpha = 0.80f),
+                        1f to groundColor.copy(alpha = 0.78f),
                         center = Offset(size.width / 2f, size.height * 0.3f),
                         radius = (maxOf(size.width, size.height) * 0.62f).coerceAtLeast(1f)
                     )
                     val fade = Brush.verticalGradient(
                         0f to Color.Transparent,
                         1f to groundColor,
-                        startY = size.height * 0.45f,
-                        endY = size.height * 0.84f
+                        startY = size.height * 0.48f,
+                        endY = size.height * 0.86f
                     )
                     onDrawBehind {
+                        drawRect(neonGlow)
                         drawRect(vignette)
                         drawRect(fade)
                     }
@@ -495,92 +521,87 @@ fun FullScreenPlayer(
             val innerWidth = (maxWidth - hPad * 2).coerceAtLeast(0.dp)
             val innerHeight = (maxHeight - vPad * 2).coerceAtLeast(0.dp)
             Box(Modifier.fillMaxSize().padding(horizontal = hPad, vertical = vPad)) {
-            // As tall as the screen, but never more than 42% of its width: on a low wide unit (800 × 480) the
-            // title, its buttons and the controls keep their room beside it (narrower on < 460 dp split/free windows)
-            val coverSide = minOf(innerHeight, innerWidth * coverShare).coerceAtLeast(0.dp)
-            // A strip (a launcher's lower part, a low split window): one row — the cover, the title over its
-            // timeline, the controls — instead of a column whose controls went under the window's edge
-            if (isStrip) {
-                val stripGap = if (innerWidth < 720.dp) 10.dp else 18.dp
-                val stripControlsW = minOf(PLAYER_STRIP_CONTROLS, (innerWidth * 0.38f).coerceAtLeast(180.dp))
-                val maxCoverForCenter = (innerWidth - stripControlsW - stripGap * 2 - 220.dp).coerceAtLeast(0.dp)
-                val stripCoverSide = minOf(innerHeight, innerWidth * PLAYER_STRIP_COVER_SHARE, maxCoverForCenter).coerceAtLeast(0.dp)
-                val stripScrollable = innerHeight < 175.dp
-                Row(
+                val coverSide = minOf(innerHeight, innerWidth * coverShare).coerceAtLeast(0.dp)
+                if (isStrip) {
+                    val stripGap = if (innerWidth < 720.dp) 10.dp else 18.dp
+                    val stripControlsW = minOf(PLAYER_STRIP_CONTROLS, (innerWidth * 0.38f).coerceAtLeast(180.dp))
+                    val maxCoverForCenter = (innerWidth - stripControlsW - stripGap * 2 - 220.dp).coerceAtLeast(0.dp)
+                    val stripCoverSide = minOf(innerHeight, innerWidth * PLAYER_STRIP_COVER_SHARE, maxCoverForCenter).coerceAtLeast(0.dp)
+                    val stripScrollable = innerHeight < 175.dp
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(stripGap),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val stripCover = @Composable {
+                            if (stripCoverSide >= 48.dp) cover(Modifier.size(stripCoverSide).glassNeonBorder(24.dp))
+                        }
+                        if (!coverOnRight) stripCover()
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .then(if (stripScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier.fillMaxHeight()),
+                            verticalArrangement = if (stripScrollable) Arrangement.spacedBy(4.dp) else Arrangement.SpaceEvenly
+                        ) {
+                            header()
+                            TitleRow(
+                                track = track,
+                                direction = direction,
+                                compact = true,
+                                onAddToPlaylist = onAddToPlaylist,
+                                onTrackWave = onTrackWave,
+                                offline = offline,
+                                onDownloadClick = onDownloadClick,
+                                lyrics = lyrics,
+                                lyricsOpen = lyricsOpen,
+                                onLyrics = { lyricsOpen = !lyricsOpen },
+                                repeatMode = repeatMode,
+                                onCycleRepeat = onCycleRepeat,
+                                shuffled = shuffled,
+                                onToggleShuffle = onToggleShuffle,
+                                showRepeatAndShuffle = showRepeatAndShuffle,
+                                strip = true
+                            )
+                            if (track.isRadio) HiFiLiveLine(height = 34f, isPlaying = isPlaying) else PlayerTimeline(progress, durationMs, isPlaying, onSeekTo, height = 34f)
+                        }
+                        Box(Modifier.width(stripControlsW)) {
+                            PlayerControls(
+                                isPlaying = isPlaying, isLiked = isLiked, isRadio = track.isRadio, canReact = !track.isLocal, compact = true,
+                                onDislike = onDislikeClick, onPrev = onPrevClick, onPlayPause = onPlayPauseClick, onNext = onNextClick, onLike = onToggleLike
+                            )
+                        }
+                        if (coverOnRight) stripCover()
+                    }
+                } else Row(
                     modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(stripGap),
+                    horizontalArrangement = Arrangement.spacedBy(colGap),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val stripCover = @Composable {
-                        if (stripCoverSide >= 48.dp) cover(Modifier.size(stripCoverSide))
+                    val tightScroll = tightLandscape && innerHeight < 360.dp
+                    val scrollableControls = innerHeight < PLAYER_STRIP_HEIGHT || tightScroll
+                    val controls = @Composable {
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .widthIn(max = 560.dp)
+                                .then(
+                                    if (scrollableControls) Modifier.verticalScroll(landscapeControlsScroll)
+                                    else Modifier.fillMaxHeight()
+                                )
+                        ) {
+                            header()
+                            if (scrollableControls) Spacer(Modifier.height(6.dp)) else Spacer(Modifier.weight(1f))
+                            details(true, tightLandscape)
+                        }
                     }
-                    if (!coverOnRight) stripCover()
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .then(if (stripScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier.fillMaxHeight()),
-                        verticalArrangement = if (stripScrollable) Arrangement.spacedBy(4.dp) else Arrangement.SpaceEvenly
-                    ) {
-                        header()
-                        TitleRow(
-                            track = track,
-                            direction = direction,
-                            compact = true,
-                            onAddToPlaylist = onAddToPlaylist,
-                            onTrackWave = onTrackWave,
-                            offline = offline,
-                            onDownloadClick = onDownloadClick,
-                            lyrics = lyrics,
-                            lyricsOpen = lyricsOpen,
-                            onLyrics = { lyricsOpen = !lyricsOpen },
-                            repeatMode = repeatMode,
-                            onCycleRepeat = onCycleRepeat,
-                            shuffled = shuffled,
-                            onToggleShuffle = onToggleShuffle,
-                            showRepeatAndShuffle = showRepeatAndShuffle,
-                            strip = true
-                        )
-                        if (track.isRadio) HiFiLiveLine(height = 34f, isPlaying = isPlaying) else PlayerTimeline(progress, durationMs, isPlaying, onSeekTo, height = 34f)
-                    }
-                    Box(Modifier.width(stripControlsW)) {
-                        PlayerControls(
-                            isPlaying = isPlaying, isLiked = isLiked, isRadio = track.isRadio, canReact = !track.isLocal, compact = true,
-                            onDislike = onDislikeClick, onPrev = onPrevClick, onPlayPause = onPlayPauseClick, onNext = onNextClick, onLike = onToggleLike
-                        )
-                    }
-                    if (coverOnRight) stripCover()
+                    val coverBox = @Composable { cover(Modifier.size(coverSide).glassNeonBorder(28.dp)) }
+                    if (coverOnRight) { controls(); coverBox() } else { coverBox(); controls() }
                 }
-            } else Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(colGap),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val tightScroll = tightLandscape && innerHeight < 360.dp
-                val scrollableControls = innerHeight < PLAYER_STRIP_HEIGHT || tightScroll
-                val controls = @Composable {
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .widthIn(max = 560.dp)
-                            .then(
-                                if (scrollableControls) Modifier.verticalScroll(landscapeControlsScroll)
-                                else Modifier.fillMaxHeight()
-                            )
-                    ) {
-                        header()
-                        if (scrollableControls) Spacer(Modifier.height(6.dp)) else Spacer(Modifier.weight(1f))
-                        details(true, tightLandscape)
-                    }
-                }
-                val coverBox = @Composable { cover(Modifier.size(coverSide)) }
-                if (coverOnRight) { controls(); coverBox() } else { coverBox(); controls() }
-            }
             }
         } else {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxHeight()
-                    // A phone's width on a phone; wider on a tablet, so the cover grows with the screen
                     .widthIn(max = com.korenskoy.yandexmusic.presentation.hifi.Adaptive.standingColumn(com.korenskoy.yandexmusic.utils.currentWindowSizeDp().widthDp))
                     .align(Alignment.TopCenter)
                     .safeDrawingPadding()
@@ -595,18 +616,20 @@ fun FullScreenPlayer(
                 ) {
                     header()
                     val coverMod = if (portraitScrollable) {
-                        Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).padding(top = 10.dp, start = 16.dp, end = 16.dp)
+                        Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).padding(top = 10.dp, start = 16.dp, end = 16.dp).glassNeonBorder(28.dp)
                     } else {
-                        Modifier.weight(1f).fillMaxWidth().padding(top = if (portraitCompact) 10.dp else 20.dp, start = 22.dp, end = 22.dp)
+                        Modifier.weight(1f).fillMaxWidth().padding(top = if (portraitCompact) 10.dp else 20.dp, start = 22.dp, end = 22.dp).glassNeonBorder(32.dp)
                     }
                     cover(coverMod)
                     Spacer(Modifier.height(if (portraitCompact) 10.dp else 22.dp))
                     details(portraitCompact, false)
                     if (!track.isRadio) {
                         Spacer(Modifier.height(if (portraitCompact) 10.dp else 20.dp))
-                        // The plate's place is kept while the queue loads, so the controls do not jump
-                        if (nextTrack != null) NextPlate(nextTrack, onClick = { showQueue = true })
-                        else Spacer(Modifier.height(if (portraitCompact) 48.dp else 64.dp))
+                        if (nextTrack != null) {
+                            Box(Modifier.glassNeonBorder(22.dp)) {
+                                NextPlate(nextTrack, onClick = { showQueue = true })
+                            }
+                        } else Spacer(Modifier.height(if (portraitCompact) 48.dp else 64.dp))
                     }
                 }
             }
@@ -628,22 +651,12 @@ fun FullScreenPlayer(
     }
 }
 
-/** Lying down, the cover takes at most this share of the width. */
 private const val LANDSCAPE_COVER_SHARE = 0.42f
-
-/** Lying lower than this (inside the bars and the margins), the player is one row: see the strip above. */
 private val PLAYER_STRIP_HEIGHT = 300.dp
-
-/** Narrower than this the row holds no title beside the controls: the column stays (a phone's third lying). */
 private val PLAYER_STRIP_MIN_WIDTH = 600.dp
-
-/** The controls' share of the strip: five round buttons at their compact size. */
 private val PLAYER_STRIP_CONTROLS = 300.dp
-
-/** The strip's cover: as tall as the strip, never more than this share of its width. */
 private const val PLAYER_STRIP_COVER_SHARE = 0.25f
 
-/** Which way the track changed (see [PlayerGesture.direction]); remembered between compositions, not state. */
 @Composable
 private fun rememberTrackDirection(trackId: String, queueIndex: Int): Int {
     val last = remember { IntArray(1) { queueIndex } }
