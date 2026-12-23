@@ -1,57 +1,53 @@
 package com.korenskoy.yandexmusic.presentation.player
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.HeartBroken
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.semantics
-import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
-import kotlinx.coroutines.launch
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiKnob
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
+import com.korenskoy.yandexmusic.presentation.hifi.LiquidGlassButton
 import com.korenskoy.yandexmusic.presentation.hifi.PlayPauseGlyph
+import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
+import kotlinx.coroutines.launch
 
-// --- Controls ---------------------------------------------------------------------------------------
-
-/** Glass dislike · metal previous · large metal play · metal next · glass like. Shrinks to fit narrow phones. */
 @Composable
 internal fun PlayerControls(
     isPlaying: Boolean,
@@ -63,39 +59,73 @@ internal fun PlayerControls(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onLike: () -> Unit,
-    /** False for the user's own file: no like or dislike, the knobs keep their places. */
     canReact: Boolean = true
 ) {
-    // Wide rows (landscape, tablets) keep the cluster together instead of spreading it to the edges
-    BoxWithConstraints(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 420.dp)) {
-        // 52 + 68 + 96 + 68 + 52 = 336 dp of buttons; narrower rows scale them down
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = 420.dp)
+    ) {
         val fit = (maxWidth / 344.dp).coerceIn(0.45f, 1f)
         val k = if (compact) fit * 0.8f else fit
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            if (canReact) DislikeButton(onDislikeClick = onDislike, size = 52.dp * k) else Spacer(Modifier.size(52.dp * k))
-            HiFiKnob(
+        val iconTint = HiFi.palette.textPrimary.copy(alpha = 0.95f)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (canReact) {
+                DislikeButton(onDislikeClick = onDislike, size = 52.dp * k)
+            } else {
+                Spacer(Modifier.size(52.dp * k))
+            }
+            LiquidGlassButton(
                 onClick = onPrev,
-                contentDescription = stringResource(if (isRadio) R.string.cd_prev_station else R.string.cd_predyduschiy_trek),
-                size = 68.dp * k
+                size = 68.dp * k,
+                shape = CircleShape,
+                modifier = Modifier.semantics {
+                    contentDescription = if (isRadio) R.string.cd_prev_station.let { "" } else ""
+                }
             ) {
-                Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = HiFi.palette.onMetal, modifier = Modifier.size(30.dp * k))
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(if (isRadio) R.string.cd_prev_station else R.string.cd_predyduschiy_trek),
+                    tint = iconTint,
+                    modifier = Modifier.size(30.dp * k)
+                )
             }
-            HiFiKnob(onClick = onPlayPause, contentDescription = stringResource(R.string.cd_vosproizvedenie_ili_pauza), size = 96.dp * k) {
-                PlayPauseGlyph(isPlaying = isPlaying, size = 40.dp * k)
+            LiquidGlassButton(
+                onClick = onPlayPause,
+                size = 96.dp * k,
+                shape = CircleShape,
+                active = isPlaying
+            ) {
+                Crossfade(targetState = isPlaying, animationSpec = tween(220), label = "player_play_pause") { playing ->
+                    PlayPauseGlyph(isPlaying = playing, size = 40.dp * k, tint = iconTint)
+                }
             }
-            HiFiKnob(
+            LiquidGlassButton(
                 onClick = onNext,
-                contentDescription = stringResource(if (isRadio) R.string.cd_next_station else R.string.cd_sleduyuschiy_trek),
-                size = 68.dp * k
+                size = 68.dp * k,
+                shape = CircleShape
             ) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = HiFi.palette.onMetal, modifier = Modifier.size(30.dp * k))
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(if (isRadio) R.string.cd_next_station else R.string.cd_sleduyuschiy_trek),
+                    tint = iconTint,
+                    modifier = Modifier.size(30.dp * k)
+                )
             }
-            if (canReact) LikeHeartButton(isLiked = isLiked, onToggleLike = onLike, size = 52.dp * k) else Spacer(Modifier.size(52.dp * k))
+            if (canReact) {
+                LikeHeartButton(isLiked = isLiked, onToggleLike = onLike, size = 52.dp * k)
+            } else {
+                Spacer(Modifier.size(52.dp * k))
+            }
         }
     }
 }
 
-/** A round glass button that sinks a little under the finger (no glow, no shadow band). */
 @Composable
 private fun GlassPressButton(
     onClick: () -> Unit,
@@ -106,7 +136,11 @@ private fun GlassPressButton(
     val palette = HiFi.palette
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, HiFiMotion.spring(), label = "glass_press")
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.92f else 1f,
+        HiFiMotion.spring(),
+        label = "glass_press"
+    )
     Box(
         modifier = Modifier
             .size(size)
@@ -114,7 +148,11 @@ private fun GlassPressButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .hifiGlass(CircleShape, fill = palette.pillFill, border = if (palette.isDark) Color.White.copy(alpha = 0.14f) else palette.glassBorder)
+            .hifiGlass(
+                CircleShape,
+                fill = palette.pillFill,
+                border = if (palette.isDark) Color.White.copy(alpha = 0.14f) else palette.glassBorder
+            )
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
@@ -173,7 +211,7 @@ fun DislikeButton(onDislikeClick: () -> Unit, size: Dp = 52.dp) {
         Icon(
             imageVector = Icons.Outlined.HeartBroken,
             contentDescription = null,
-            tint = androidx.compose.ui.graphics.lerp(base, palette.danger, flash.value),
+            tint = lerp(base, palette.danger, flash.value),
             modifier = Modifier
                 .size(size * 0.43f)
                 .graphicsLayer {
